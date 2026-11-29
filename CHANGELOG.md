@@ -1,0 +1,18 @@
+# Changelog
+
+## 1.3.0 — first public release
+
+- New name: **Bororea Halo** (it was called Lyra during testing). New bundle ID `com.bororea.halo`. Settings and Open at Login carry over from test versions; macOS asks for permissions once more.
+- Now open source under the MIT licence.
+- Synced lyrics are **off by default** (Settings → Lyrics → Show). While off, nothing is sent to LRCLIB.
+- Lyrics are kept in memory for the current song only.
+- First-run welcome screen that explains the permissions before macOS asks.
+- Settings → Permissions: a health check for Spotify, Music and audio, with Fix buttons.
+- Lock screen overlay safety: it stays off on untested macOS versions, switches itself off if the private calls fail, and can be turned off from the menu (Disable Lock Screen Overlay) or with `--safe-mode`.
+- Menu: Copy Diagnostic Info and Report a Problem (opens a pre-filled GitHub issue; nothing is sent automatically).
+- `--demo` launch option for recording footage without copyrighted music, art or lyrics.
+- LRCLIB requests identify the app with a project URL and back off with jitter when rate-limited.
+
+## 1.2.1 and earlier
+
+Private test versions, released as "Lyra".

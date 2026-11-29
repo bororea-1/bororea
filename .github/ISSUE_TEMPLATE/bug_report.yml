@@ -1,0 +1,62 @@
+name: Bug report
+description: Something isn't working
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for reporting. First, check Settings → Permissions in the app: most problems are a permission that's off. Please don't paste lyrics or album art.
+  - type: input
+    id: macos
+    attributes:
+      label: macOS version
+      placeholder: "e.g. 26.2"
+    validations:
+      required: true
+  - type: input
+    id: mac
+    attributes:
+      label: Mac model and chip
+      placeholder: "e.g. MacBook Air M2"
+    validations:
+      required: true
+  - type: dropdown
+    id: player
+    attributes:
+      label: Music app
+      options: [Spotify, Apple Music, Both]
+    validations:
+      required: true
+  - type: input
+    id: app-version
+    attributes:
+      label: Bororea Halo version
+      description: Menu bar icon → right-click → About.
+    validations:
+      required: true
+  - type: dropdown
+    id: battery-saver
+    attributes:
+      label: Battery saver
+      options: ["Off", "Auto", "On", "Not sure"]
+  - type: textarea
+    id: what-happened
+    attributes:
+      label: What happened?
+      description: And what did you expect instead?
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to make it happen
+      placeholder: |
+        1. Play a song in Spotify
+        2. Lock the Mac
+        3. ...
+  - type: textarea
+    id: diagnostics
+    attributes:
+      label: Diagnostic info
+      description: Menu bar icon → right-click → Copy Diagnostic Info, then paste. It has no song or personal data.
+      render: text

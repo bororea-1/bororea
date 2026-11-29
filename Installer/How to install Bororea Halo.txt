@@ -1,0 +1,55 @@
+BOROREA HALO: your Mac's lock screen, as a music visualiser
+============================================================
+
+You need: macOS 26 (Tahoe) or later, and Spotify or Apple Music.
+Illustrated guide: https://bororea.com/install.html
+
+INSTALL (about 1 minute)
+------------------------
+1. Drag "Bororea Halo" onto the "Applications" folder in this window.
+
+2. Open it from Applications. macOS says it "can't be verified".
+   That's because it isn't notarized by Apple yet. To open it:
+     a. Click "Done" on that message.
+     b. Open System Settings → Privacy & Security.
+     c. Scroll down and click "Open Anyway" next to Bororea Halo.
+     d. Confirm with your password or Touch ID, then click "Open".
+   You only do this once.
+
+3. Read the welcome screen, then allow two permissions:
+     • "Bororea Halo wants to control Spotify" (or "Music") → Allow
+       Why: to show what's playing and run the play controls.
+     • System audio recording → Allow
+       Why: to make the visuals move with the music. It only listens to
+       Spotify or Music, and nothing is recorded or saved.
+
+4. Choose "Open at Login" so it's ready whenever you lock your Mac.
+
+5. Look for the five-bar icon in your menu bar. Click it for settings.
+
+USE IT
+------
+Play music, then lock your Mac (Control + Command + Q).
+Lyrics are off by default: Settings → Lyrics → Show: On.
+Live wallpaper: Settings → Wallpaper → Desktop: Wallpaper.
+
+SOMETHING NOT WORKING?
+----------------------
+Settings → Permissions shows what's switched off, with a "Fix…" button.
+Updating from a test version called "Lyra"? macOS asks for the permissions
+again once, because the app's ID changed. Your settings carry over.
+
+UNINSTALL
+---------
+Right-click the menu bar icon → "Uninstall Bororea Halo…". (Dragging the app
+to the Bin would leave its login item and any icon tint behind.)
+
+Limits: main display only. Uses private macOS features, so it isn't on the
+Mac App Store and a macOS update may stop the lock screen part working.
+
+Open source under the MIT licence (Licence.txt). Privacy: Privacy.md.
+Lyrics are provided by LRCLIB (lrclib.net). Lyrics belong to their owners.
+
+Bororea Halo is an independent project. It is not affiliated with, endorsed
+by, or sponsored by Spotify or Apple. Spotify and Apple Music are trademarks
+of their respective owners.

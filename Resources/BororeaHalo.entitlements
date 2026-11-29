@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+	<!-- Hardened runtime: needed to send Apple Events to Spotify / Music. -->
+	<key>com.apple.security.automation.apple-events</key>
+	<true/>
+	<!-- Hardened runtime: audio input. Possibly needed for the Core Audio process tap
+	     (unconfirmed; test a notarized build with and without it). -->
+	<key>com.apple.security.device.audio-input</key>
+	<true/>
+</dict>
+</plist>
