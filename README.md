@@ -6,7 +6,7 @@ Bororea Halo is a free Mac app that turns your lock screen into a full-screen vi
 
 <!-- TODO: 15-second demo GIF or video here (record with --demo, see "Demo mode" below) -->
 
-**[Download](https://bororea.com)** · macOS 26 or later · Free and open source (MIT)
+**[Download the latest version](https://github.com/bororea-1/bororea/releases/latest)** · macOS 26 or later · Free and open source (MIT)
 
 ## What it does
 
@@ -24,7 +24,7 @@ Bororea Halo is a free Mac app that turns your lock screen into a full-screen vi
 
 ## Install
 
-1. Download the DMG from [bororea.com](https://bororea.com) or the [Releases](../../releases) page.
+1. Download the DMG from the [latest release](https://github.com/bororea-1/bororea/releases/latest).
 2. Drag **Bororea Halo** into **Applications**, then open it.
 3. The first time, macOS says it "can't be verified" (the app isn't notarized yet). Open **System Settings → Privacy & Security**, scroll down and click **Open Anyway** next to Bororea Halo.
 4. Allow the two permissions it asks for (below).
