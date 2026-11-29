@@ -59,6 +59,7 @@ a:hover { color: #fff; }
   animation: breathe 4.2s ease-in-out infinite;
   animation-delay: calc(var(--n) * -0.5s);
 }
+.halo .r0 { --n: 0; } .halo .r1 { --n: 1; } .halo .r2 { --n: 2; } .halo .r3 { --n: 3; }
 .halo::before { content: ""; position: absolute; inset: 10%; border-radius: 50%; background: radial-gradient(closest-side, rgb(255 92 158 / 0.35), rgb(140 69 242 / 0.15) 60%, transparent); filter: blur(10px); }
 @keyframes breathe { 0%, 100% { transform: scale(0.94); } 50% { transform: scale(1.04); } }
 @media (prefers-reduced-motion: reduce) { .halo i { animation: none; } }
