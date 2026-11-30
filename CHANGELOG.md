@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Glass: one frosted look everywhere, with an edge lit from above, a soft inner glow and a shadow underneath. The Clear / Frosted choice is gone.
 - Settings → Show on: Lock screen and Desktop switches side by side, so each can be on or off on its own. Their own settings only show while they're on. The Lock screen switch is the same setting as the menu's Disable Lock Screen Overlay.
 
 ## 1.3.0 — first public release

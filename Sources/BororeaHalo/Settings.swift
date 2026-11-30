@@ -2,7 +2,6 @@ import SwiftUI
 
 // MARK: - Setting types (all saved with @AppStorage)
 
-enum GlassStyle: String { case clear, frosted }
 
 /// What appears when the Mac locks while music is playing.
 enum LockOpens: String {
@@ -81,22 +80,46 @@ var morph: Animation { Motion.current.spring }
 // MARK: - Liquid Glass
 
 struct AppGlass<S: Shape>: ViewModifier {
-    @AppStorage("glassStyle") private var style: GlassStyle = .clear
     let shape: S
     var interactive = false
     var highlighted = false
 
     func body(content: Content) -> some View {
-        // A faint dark tint keeps white text readable on clear glass (cheaper than a shadow).
-        var g: Glass = style == .clear ? .clear.tint(.black.opacity(0.12)) : .regular
+        var g: Glass = .regular
         if highlighted { g = g.tint(.white.opacity(0.2)) }
         if interactive { g = g.interactive() }
-        // One panel look everywhere (widget, settings, buttons): a soft frosted fill and a
-        // hairline edge, so panels match whatever is behind them (lock screen or the app).
+        // One panel look everywhere (widget, settings, buttons). No milky fill on top, so
+        // the glass shows what's behind it; the edge is lit from above to give it thickness.
         return content
-            .background(shape.fill(.white.opacity(style == .clear ? 0.06 : 0.03)))
-            .overlay(shape.stroke(.white.opacity(0.16), lineWidth: 0.75))
+            .overlay(GlassRim(shape: shape).allowsHitTesting(false))
             .glassEffect(g, in: shape)
+            .background(shape.fill(.black.opacity(0.001))           // shadow needs something to cast from
+                .shadow(color: .black.opacity(0.22), radius: 16, y: 6))
+    }
+}
+
+/// The lit edge of a glass panel: light falls from above, so the top rim is bright, the
+/// sides fade, and the bottom catches a faint reflection. A soft glow just inside the top
+/// edge reads as the rounded thickness of the glass.
+private struct GlassRim<S: Shape>: View {
+    let shape: S
+
+    var body: some View {
+        ZStack {
+            shape.stroke(LinearGradient(stops: [
+                .init(color: .white.opacity(0.55), location: 0),
+                .init(color: .white.opacity(0.14), location: 0.35),
+                .init(color: .white.opacity(0.06), location: 0.7),
+                .init(color: .white.opacity(0.2), location: 1)
+            ], startPoint: .top, endPoint: .bottom), lineWidth: 2)       // half of it is clipped away: a 1 pt inner edge
+                .clipShape(shape)
+            shape.stroke(.white.opacity(0.22), lineWidth: 10)
+                .blur(radius: 5)
+                .mask(LinearGradient(colors: [.white, .clear], startPoint: .top, endPoint: .center))
+                .clipShape(shape)
+        }
+        .opacity(0.7)                                 // frosted glass already softens its own edge
+        .blendMode(.plusLighter)
     }
 }
 
@@ -143,7 +166,6 @@ struct SettingsPanel: View {
     @EnvironmentObject var state: AppState
     @AppStorage("backgroundStyle") private var bgStyle: BackgroundStyle = .flowing
     @AppStorage("pulseStrength") private var pulse: PulseStrength = .medium
-    @AppStorage("glassStyle") private var glass: GlassStyle = .clear
     @AppStorage("motion") private var motion: Motion = .bouncy
     @AppStorage("audioBars") private var bars: BarsPlacement = .halo
     @AppStorage("haloIntensity") private var haloIntensity: Double = 1
@@ -224,9 +246,6 @@ struct SettingsPanel: View {
                         Segmented(value: $pulse, options: [(.subtle, "Subtle"), (.medium, "Medium"), (.strong, "Strong")])
                     }
                     .transition(.opacity.combined(with: .move(edge: .top)))
-                }
-                row("Glass") {
-                    Segmented(value: $glass, options: [(.clear, "Clear"), (.frosted, "Frosted")])
                 }
                 row("Animation") {
                     Segmented(value: $motion, options: [(.bouncy, "Bouncy"), (.smooth, "Smooth"), (.snappy, "Snappy")])
