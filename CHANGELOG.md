@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- Settings → Show on: Lock screen and Desktop switches side by side, so each can be on or off on its own. Their own settings only show while they're on. The Lock screen switch is the same setting as the menu's Disable Lock Screen Overlay.
+
 ## 1.3.0 — first public release
 
 - New name: **Bororea Halo** (it was called Lyra during testing). New bundle ID `com.bororea.halo`. Settings and Open at Login carry over from test versions; macOS asks for permissions once more.

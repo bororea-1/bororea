@@ -193,15 +193,28 @@ struct SettingsPanel: View {
         .animation(morph, value: bgStyle)
         .animation(morph, value: bars)
         .animation(morph, value: desktopMode)
+        .animation(morph, value: overlayDisabled)
         .onAppear { HaloAutoReadout.watchers += 1; perms.refresh() }
         .onDisappear { HaloAutoReadout.watchers -= 1 }
     }
 
     private var content: some View {
         VStack(alignment: .leading, spacing: 14) {
-            if let reason = LockOverlay.reason {
+            if let reason = LockOverlay.reason, !overlayDisabled {   // turned off by hand: the switch below says so
                 note(reason)
             }
+            // Where the app shows: each can be on or off on its own.
+            group("Show on", icon: "macwindow.on.rectangle") {
+                // Same setting as the menu bar's "Disable Lock Screen Overlay", shown the other way round.
+                row("Lock screen") {
+                    Segmented(value: Binding(get: { !overlayDisabled }, set: { overlayDisabled = !$0 }),
+                              options: [(false, "Off"), (true, "On")])
+                }
+                row("Desktop") {
+                    Segmented(value: $desktopMode, options: [(false, "Off"), (true, "On")])
+                }
+            }
+
             group("Appearance", icon: "paintpalette") {
                 row("Background") {
                     Segmented(value: $bgStyle, options: [(.flowing, "Flowing"), (.artwork, "Artwork"), (.pulse, "Pulse")])
@@ -277,38 +290,28 @@ struct SettingsPanel: View {
                 }
             }
 
-            group("Widget", icon: "rectangle.inset.filled") {
-                row("On lock") {
-                    Segmented(value: $lockOpens, options: [(.widget, "Widget"), (.fullScreen, "Full screen")])
+            if !overlayDisabled {
+                group("Lock screen", icon: "lock") {
+                    row("Opens as") {
+                        Segmented(value: $lockOpens, options: [(.widget, "Widget"), (.fullScreen, "Full screen")])
+                    }
+                    row("Position") {
+                        Segmented(value: $position, options: [(.higher, "Higher"), (.middle, "Middle"), (.lower, "Lower")])
+                    }
+                    row("Size") {
+                        Segmented(value: $size, options: [(.small, "Small"), (.medium, "Medium"), (.large, "Large")])
+                    }
                 }
-                row("Position") {
-                    Segmented(value: $position, options: [(.higher, "Higher"), (.middle, "Middle"), (.lower, "Lower")])
-                }
-                row("Size") {
-                    Segmented(value: $size, options: [(.small, "Small"), (.medium, "Medium"), (.large, "Large")])
-                }
+                .transition(.opacity.combined(with: .move(edge: .top)))
             }
 
-            group("Power", icon: "leaf") {
-                row("Battery saver") {
-                    Segmented(value: $saver, options: [(.off, "Off"), (.auto, "Auto"), (.on, "On")])
-                }
-                Text(saverNote)
-                    .font(.system(size: 10.5)).foregroundStyle(.white.opacity(0.55))
-                    .fixedSize(horizontal: false, vertical: true)
-            }
-
-            group("Wallpaper", icon: "menubar.dock.rectangle") {
-                row("Desktop") {
-                    Segmented(value: $desktopMode, options: [(false, "Off"), (true, "Wallpaper")])
-                }
-                if desktopMode {
+            if desktopMode {
+                group("Wallpaper", icon: "menubar.dock.rectangle") {
                     row("Shows") {
                         ToggleChips(items: lyricsEnabled
                                     ? [("wpArt", "Art"), ("wpLyrics", "Lyrics"), ("wpClock", "Clock"), ("wpVisualizer", "Visuals")]
                                     : [("wpArt", "Art"), ("wpClock", "Clock"), ("wpVisualizer", "Visuals")])
                     }
-                    .transition(.opacity.combined(with: .move(edge: .top)))
                     // Only does anything when System Settings → Appearance → icons are "Tinted".
                     VStack(alignment: .leading, spacing: 4) {
                         row("Icon tint") {
@@ -318,8 +321,17 @@ struct SettingsPanel: View {
                             .font(.system(size: 10.5)).foregroundStyle(.white.opacity(0.55))
                             .fixedSize(horizontal: false, vertical: true)
                     }
-                    .transition(.opacity.combined(with: .move(edge: .top)))
                 }
+                .transition(.opacity.combined(with: .move(edge: .top)))
+            }
+
+            group("Power", icon: "leaf") {
+                row("Battery saver") {
+                    Segmented(value: $saver, options: [(.off, "Off"), (.auto, "Auto"), (.on, "On")])
+                }
+                Text(saverNote)
+                    .font(.system(size: 10.5)).foregroundStyle(.white.opacity(0.55))
+                    .fixedSize(horizontal: false, vertical: true)
             }
 
             permissions

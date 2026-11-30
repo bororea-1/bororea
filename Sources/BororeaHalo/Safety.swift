@@ -20,7 +20,7 @@ enum LockOverlay {
 
     static var osMajor: Int { ProcessInfo.processInfo.operatingSystemVersion.majorVersion }
     static var untestedOS: Bool { osMajor > lastTestedMacOS }
-    /// Menu bar → "Disable Lock Screen Overlay".
+    /// Settings → Lock screen → Off, or menu bar → "Disable Lock Screen Overlay".
     static var userDisabled: Bool {
         get { UserDefaults.standard.bool(forKey: "lockOverlayDisabled") }
         set { UserDefaults.standard.set(newValue, forKey: "lockOverlayDisabled") }
@@ -52,7 +52,7 @@ enum LockOverlay {
     /// Why the overlay is off, in one line, or nil if it's on.
     static var reason: String? {
         if LaunchOptions.safeMode { return "Safe mode: the lock screen overlay is off." }
-        if userDisabled { return "Lock screen overlay is turned off (menu bar icon → right-click)." }
+        if userDisabled { return "Lock screen overlay is turned off in Settings." }
         if untestedOS && !allowUntested {
             return "Lock screen overlay is off: not yet tested on macOS \(osMajor). The wallpaper still works."
         }
