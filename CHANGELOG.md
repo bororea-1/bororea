@@ -2,7 +2,7 @@
 
 ## Unreleased
 
-- Lyrics → Translate (off by default): songs in another language get a translation under each line, in your Mac's language. Translated on the Mac by macOS; the first time, macOS asks to download the language.
+- Lyrics → Translate (off by default): songs in another language get a translation under each line, in your Mac's language. Songs that mix languages are translated line by line. Translated on the Mac by macOS; the first time, macOS asks to download the language.
 - Glass: one frosted look everywhere, with an edge lit from above, a soft inner glow and a shadow underneath. The Clear / Frosted choice is gone.
 - Settings → Show on: Lock screen and Desktop switches side by side, so each can be on or off on its own. Their own settings only show while they're on. The Lock screen switch is the same setting as the menu's Disable Lock Screen Overlay.
 

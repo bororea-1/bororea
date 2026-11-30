@@ -371,19 +371,25 @@ struct SettingsPanel: View {
         .padding(14)
     }
 
-    /// Under Lyrics → Translate: what it does, or why this song isn't translated.
+    /// Under Lyrics → Translate: what it does, or which of this song's languages aren't translated.
     @ViewBuilder private var translateNote: some View {
         let language = Locale.current.localizedString(forLanguageCode: Locale.current.language.languageCode?.identifier ?? "en") ?? "your language"
-        if let n = lyrics.translationNote {
-            VStack(alignment: .leading, spacing: 6) {
-                note(n.text)
-                if n.needsDownload {
-                    Button("Download") {
-                        download = TranslationSession.Configuration(source: n.source, target: Locale.current.language)
+        if lyrics.translationNotes.isEmpty {
+            note("Songs in other languages get a \(language) line under each lyric, even songs that mix languages. Translated on your Mac by macOS; nothing is sent anywhere.")
+        } else {
+            VStack(alignment: .leading, spacing: 8) {
+                ForEach(lyrics.translationNotes) { n in
+                    VStack(alignment: .leading, spacing: 6) {
+                        note(n.text)
+                        if n.needsDownload {
+                            Button("Download") {
+                                download = TranslationSession.Configuration(source: n.source, target: Locale.current.language)
+                            }
+                            .buttonStyle(.plain).font(.system(size: 11, weight: .semibold))
+                            .foregroundStyle(.white.opacity(0.85))
+                            .disabled(state.onLockScreen)
+                        }
                     }
-                    .buttonStyle(.plain).font(.system(size: 11, weight: .semibold))
-                    .foregroundStyle(.white.opacity(0.85))
-                    .disabled(state.onLockScreen)
                 }
             }
             // Shows Apple's own download prompt; once the language is on the Mac, translate.
@@ -391,8 +397,6 @@ struct SettingsPanel: View {
                 try? await session.prepareTranslation()
                 await MainActor.run { download = nil; lyrics.retranslate() }
             }
-        } else {
-            note("Songs in other languages get a \(language) line under each lyric. Translated on your Mac by macOS; nothing is sent anywhere.")
         }
     }
 

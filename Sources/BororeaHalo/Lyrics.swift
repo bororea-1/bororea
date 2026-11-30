@@ -19,8 +19,8 @@ final class LyricsModel: ObservableObject {
     @Published private(set) var current: Int = -1
     /// Line id → its translation into the Mac's language (Settings → Lyrics → Translate).
     @Published private(set) var translations: [Int: String] = [:]
-    /// Why the current song isn't translated (shown in Settings), or nil.
-    @Published private(set) var translationNote: TranslationNote?
+    /// Languages in the current song that aren't translated, and why (shown in Settings).
+    @Published private(set) var translationNotes: [TranslationNote] = []
 
     /// The current song's lyrics only, in memory (never on disk, never logged). Replaced as
     /// soon as the song changes. Only definite answers are kept, so network trouble is retried.
@@ -169,7 +169,8 @@ final class LyricsModel: ObservableObject {
 
 // MARK: - Translation
 
-struct TranslationNote: Equatable {
+struct TranslationNote: Equatable, Identifiable {
+    var id: String { source.minimalIdentifier }
     let source: Locale.Language
     let needsDownload: Bool
     let text: String
@@ -183,20 +184,21 @@ extension LyricsModel {
         let target = Locale.current.language
         guard Self.translateEnabled, status == .synced || status == .plain, !lines.isEmpty,
               let id = player?.track?.id ?? (LaunchOptions.demo ? "demo" : nil) else {
-            translations = [:]; translationNote = nil; translatedKey = nil
+            translations = [:]; translationNotes = []; translatedKey = nil
             return
         }
         let key = id + "|" + target.minimalIdentifier
         guard key != translatedKey else { return }
         translations = [:]
-        translationNote = nil
+        translationNotes = []
         let lines = self.lines
         translateTask = Task { @MainActor [weak self] in
             let result = await LyricsTranslator.translate(lines, to: target)
             guard let self, !Task.isCancelled else { return }
             withAnimation(.easeOut(duration: 0.4)) { self.translations = result.lines }
-            self.translationNote = result.note
-            self.translatedKey = result.note == nil ? key : nil       // a missing download: try again later
+            self.translationNotes = result.notes
+            if Self.logLines { NSLog("BororeaHalo translate: \(result.lines.count) lines translated; missing: \(result.notes.map(\.id))") }
+            self.translatedKey = result.notes.isEmpty ? key : nil     // a missing download: try again later
         }
     }
 
@@ -205,41 +207,75 @@ extension LyricsModel {
 }
 
 /// Apple's Translation framework, with languages downloaded to the Mac: the lyrics never
-/// leave it. The song's language is detected from its lyrics.
+/// leave it. Songs can mix languages (German verses with a Russian chorus), so each line's
+/// language is detected on its own, and each language is translated separately.
 enum LyricsTranslator {
-    struct Result { var lines: [Int: String] = [:]; var note: TranslationNote? }
+    struct Result { var lines: [Int: String] = [:]; var notes: [TranslationNote] = [] }
 
     static func translate(_ lines: [LyricLine], to target: Locale.Language) async -> Result {
         let sung = lines.filter { !$0.text.trimmingCharacters(in: .whitespaces).isEmpty }
         guard sung.count >= 2 else { return Result() }
-        let recognizer = NLLanguageRecognizer()
-        recognizer.processString(sung.map(\.text).joined(separator: "\n"))
-        guard let lang = recognizer.dominantLanguage,
-              (recognizer.languageHypotheses(withMaximum: 1)[lang] ?? 0) > 0.6 else { return Result() }
-        let source = Locale.Language(identifier: lang.rawValue)
-        guard source.languageCode != target.languageCode else { return Result() }   // already your language
+        var groups: [NLLanguage: [LyricLine]] = [:]
+        for (line, lang) in zip(sung, languages(of: sung)) {
+            guard let lang, Locale.Language(identifier: lang.rawValue).languageCode != target.languageCode else { continue }
+            groups[lang, default: []].append(line)
+        }
+        var result = Result()
+        let availability = LanguageAvailability()
+        for (lang, group) in groups.sorted(by: { $0.value.count > $1.value.count }) {
+            let source = Locale.Language(identifier: lang.rawValue)
+            let name = Locale.current.localizedString(forLanguageCode: lang.rawValue) ?? lang.rawValue
+            switch await availability.status(from: source, to: target) {
+            case .installed:
+                break
+            case .supported:
+                result.notes.append(TranslationNote(source: source, needsDownload: true,
+                    text: "Parts of this song are in \(name). Download \(name) to translate them (a one-off download from Apple)."))
+                continue
+            default:
+                result.notes.append(TranslationNote(source: source, needsDownload: false,
+                    text: "Parts of this song are in \(name), which macOS can't translate yet."))
+                continue
+            }
+            let session = TranslationSession(installedSource: source, target: target)
+            let requests = group.map { TranslationSession.Request(sourceText: $0.text, clientIdentifier: String($0.id)) }
+            guard let responses = try? await session.translations(from: requests) else { continue }
+            for r in responses {
+                guard let id = r.clientIdentifier.flatMap(Int.init),
+                      r.targetText.caseInsensitiveCompare(r.sourceText) != .orderedSame else { continue }
+                result.lines[id] = r.targetText
+            }
+        }
+        return result
+    }
 
-        let name = Locale.current.localizedString(forLanguageCode: lang.rawValue) ?? lang.rawValue
-        switch await LanguageAvailability().status(from: source, to: target) {
-        case .installed:
-            break
-        case .supported:
-            return Result(note: TranslationNote(source: source, needsDownload: true,
-                                                text: "This song is in \(name). Download \(name) to translate it (a one-off download from Apple)."))
-        default:
-            return Result(note: TranslationNote(source: source, needsDownload: false,
-                                                text: "This song is in \(name), which macOS can't translate yet."))
+    /// Each line's language. Short lines are easy to mistake (a "la la la" can look Finnish),
+    /// so first every line votes on its own, counting only confident answers from lines of
+    /// three words or more (or in a non-Latin script). The song's languages are the most
+    /// common one plus any other with at least four votes and a fifth of them. Then each line
+    /// is decided again, choosing only between those languages.
+    static func languages(of lines: [LyricLine]) -> [NLLanguage?] {
+        var votes: [NLLanguage: Int] = [:]
+        for line in lines {
+            let r = NLLanguageRecognizer()
+            r.processString(line.text)
+            guard let lang = r.dominantLanguage, (r.languageHypotheses(withMaximum: 1)[lang] ?? 0) > 0.8,
+                  line.text.split(separator: " ").count >= 3 || line.text.unicodeScalars.contains(where: { $0.value > 0x2FF })
+            else { continue }
+            votes[lang, default: 0] += 1
         }
-        let session = TranslationSession(installedSource: source, target: target)
-        let requests = sung.map { TranslationSession.Request(sourceText: $0.text, clientIdentifier: String($0.id)) }
-        guard let responses = try? await session.translations(from: requests) else { return Result() }
-        var out: [Int: String] = [:]
-        for r in responses {
-            guard let id = r.clientIdentifier.flatMap(Int.init),
-                  r.targetText.caseInsensitiveCompare(r.sourceText) != .orderedSame else { continue }   // e.g. an English line in a Spanish song
-            out[id] = r.targetText
+        let total = votes.values.reduce(0, +)
+        guard let main = votes.max(by: { $0.value < $1.value })?.key else { return lines.map { _ in nil } }
+        let langs = votes.filter { $0.key == main || ($0.value >= 4 && Double($0.value) >= Double(total) * 0.2) }.map(\.key)
+        guard langs.count > 1 else { return lines.map { _ in main } }
+        let share = Dictionary(uniqueKeysWithValues: langs.map { ($0, Double(votes[$0] ?? 0) / Double(max(total, 1))) })
+        return lines.map { line in
+            let r = NLLanguageRecognizer()
+            r.languageConstraints = langs
+            r.languageHints = share
+            r.processString(line.text)
+            return r.dominantLanguage ?? main
         }
-        return Result(lines: out)
     }
 }
 
