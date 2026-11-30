@@ -18,10 +18,10 @@ enum AppTheme: String, CaseIterable, Identifiable {
 
     var blurb: String {
         switch self {
-        case .glass: "Clean frosted glass that lets whatever's behind it shine through. The original look."
-        case .albumGlow: "Borrows its colour from the song that's playing, so it changes with every track."
-        case .neonRings: "Every page gets its own neon colour, like a different sign in each room."
-        case .nightClub: "Warm and moody, with gold highlights and classy serif titles. Dressed up for a night out."
+        case .glass: "The original look. See-through, and it suits pretty much any wallpaper."
+        case .albumGlow: "Picks up the main colour from whatever album is playing. My personal favourite."
+        case .neonRings: "Gives every page its own colour. Bright, and easy to find your way around."
+        case .nightClub: "Dark, with gold accents and serif titles. A bit more grown up."
         }
     }
 

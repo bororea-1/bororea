@@ -222,15 +222,15 @@ enum SettingsPage: String, CaseIterable, Identifiable {
     /// One line under the page title.
     var subtitle: String {
         switch self {
-        case .general: "Pick where the music takes over."
-        case .customise: "Make it feel like yours."
-        case .appearance: "Set the mood behind your music."
-        case .visualizer: "Watch the music, not just hear it."
-        case .lyrics: "Sing along, word for word."
-        case .lockScreen: "What greets you when you lock up."
-        case .wallpaper: "Your desktop, dressed up for the song."
-        case .power: "Keep the show going without draining your battery."
-        case .permissions: "The behind-the-scenes bits that make it all work."
+        case .general: "Choose where it shows up."
+        case .customise: "Make it yours."
+        case .appearance: "What sits behind your music."
+        case .visualizer: "The bits that move with the music."
+        case .lyrics: "For when you want to sing along."
+        case .lockScreen: "What you see when you lock your Mac."
+        case .wallpaper: "Your music, behind your windows."
+        case .power: "Handy if you're on battery a lot."
+        case .permissions: "If something isn't working, check here first."
         }
     }
 }
@@ -395,16 +395,16 @@ struct SettingsPanel: View {
             }
             card {
                 // Same setting as the menu bar's "Disable Lock Screen Overlay", shown the other way round.
-                setting("Lock screen", "Your music stays front and centre when you lock up, with the player sitting right there on the lock screen.") {
+                setting("Lock screen", "Shows the player on your lock screen whenever music's playing. It's the main thing the app does, so I'd leave it on.") {
                     Segmented(value: Binding(get: { !overlayDisabled }, set: { overlayDisabled = !$0 }),
                               options: [(false, "Off"), (true, "On")])
                 }
                 divider
-                setting("Desktop", "Turns your wallpaper into the full-screen view while a song's playing, tucked neatly behind your windows and icons.") {
+                setting("Desktop", "Shows the full-screen view as your wallpaper while music plays. It sits behind your windows, so it won't get in the way.") {
                     Segmented(value: $desktopMode, options: [(false, "Off"), (true, "On")])
                 }
             }
-            note("Use one, both or neither. Each has its own page in the sidebar if you want to fine-tune it.")
+            note("You can have one, both or neither. The Lock Screen and Wallpaper pages have more options for each.")
         }
     }
 
@@ -425,15 +425,15 @@ struct SettingsPanel: View {
             }
             card {
                 setting("Glass effect", glassOn
-                        ? "Panels are see-through glass that picks up whatever's behind them."
-                        : "Panels are solid, in the theme's own colour. Bolder, and easier to read over busy wallpapers.") {
+                        ? "Panels are see-through and pick up the colours behind them."
+                        : "Panels are solid instead. Easier to read if your wallpaper is busy.") {
                     Segmented(value: $glassOn, options: [(true, "On"), (false, "Off")])
                 }
             }
             card {
                 setting("Widget and buttons", theme == .glass
-                        ? "Pick a theme above and the lock screen widget and round buttons can wear its colours too."
-                        : "Gives the lock screen widget and the round buttons the same \(theme.title.lowercased()) colours, so everything matches.") {
+                        ? "Pick a theme above first, then you can use its colours on the widget and buttons too."
+                        : "Uses the \(theme.title.lowercased()) colours on the lock screen widget and the round buttons as well, so it all matches.") {
                     Segmented(value: $themeWidget, options: [(false, "Off"), (true, "On")])
                 }
                 .opacity(theme == .glass ? 0.45 : 1)
@@ -445,25 +445,25 @@ struct SettingsPanel: View {
     private var appearance: some View {
         VStack(alignment: .leading, spacing: 12) {
             card {
-                setting("Background", "Flowing melts the album's colours together, Artwork turns the cover into a soft blur, and Pulse flashes with every beat.") {
+                setting("Background", "Flowing slowly blends the colours from the album art. Artwork shows a blurred version of the cover. Pulse flashes in time with the beat.") {
                     Segmented(value: $bgStyle, options: [(.flowing, "Flowing"), (.artwork, "Artwork"), (.pulse, "Pulse")])
                 }
                 if bgStyle == .pulse {
                     divider
-                    setting("Pulse strength", "Anything from a gentle glow to a full-on flash. Turn it up for the heavier stuff.") {
+                    setting("Pulse strength", "How much the background flashes. Subtle is nice for chilled music, and Strong is better for anything loud.") {
                         Segmented(value: $pulse, options: [(.subtle, "Subtle"), (.medium, "Medium"), (.strong, "Strong")])
                     }
                     .transition(.opacity.combined(with: .move(edge: .top)))
                 }
                 divider
-                setting("Animation", "How everything moves when you click around. Bouncy has a bit of life to it, Smooth glides, and Snappy gets straight to the point.") {
+                setting("Animation", "Changes how things move when you open or close something. Try each one and see which you like.") {
                     Segmented(value: $motion, options: [(.bouncy, "Bouncy"), (.smooth, "Smooth"), (.snappy, "Snappy")])
                 }
             }
             if bgStyle == .pulse {
                 card {
                     BandSliders(title: "Pulse follows", prefix: "bg")
-                    note("Choose which part of the song sets the pulse off. Leave it on Auto and it'll find the main instruments for you.")
+                    note("Pick which part of the song makes it pulse. Auto works it out for each song, and it's usually right.")
                 }
                 .transition(.opacity.combined(with: .move(edge: .top)))
             }
@@ -474,12 +474,12 @@ struct SettingsPanel: View {
     private var visualizer: some View {
         VStack(alignment: .leading, spacing: 12) {
             card {
-                setting("Style", "Halo wraps neon rings around the artwork that bend and stretch with the sound. Bars keeps it simple with a spectrum under the player.") {
+                setting("Style", "Halo puts rings around the album art that move with the music. Bars is a simpler option that sits under the player.") {
                     Segmented(value: $bars, options: [(.off, "Off"), (.halo, "Halo"), (.underControls, "Bars")])
                 }
                 if bars == .halo {
                     divider
-                    setting("Intensity", "How far the rings reach out. Auto reads each song and picks something that suits it.") {
+                    setting("Intensity", "How big the rings get. Leave it on Auto and it'll adjust for each song.") {
                         HStack(spacing: 6) {
                             // In Auto the slider is locked and shows the value Auto picked live.
                             Slider(value: Binding(get: { haloAuto ? autoReadout.value : haloIntensity },
@@ -499,7 +499,7 @@ struct SettingsPanel: View {
             if bars == .halo {
                 card {
                     BandSliders(title: "Halo follows", prefix: "halo")
-                    note("Choose which sounds shape the rings. Auto listens for each song's main instruments, so a bass-heavy track and a slow ballad both look right.")
+                    note("Pick which sounds move the rings. Auto chooses for you based on the song.")
                 }
                 .transition(.opacity.combined(with: .move(edge: .top)))
             }
@@ -507,7 +507,7 @@ struct SettingsPanel: View {
                 // Music is playing but no sound has reached the app: audio permission is probably off.
                 card {
                     VStack(alignment: .leading, spacing: 6) {
-                        note("Visuals not moving? \(Brand.name) needs permission to hear your music app (just that app, and nothing is ever recorded). Switch it on in System Settings → Privacy & Security → Screen & System Audio Recording → System Audio Recording Only.")
+                        note("Visuals not moving? The app needs permission to hear your music app. It only listens to that one app and doesn't record anything. Turn it on in System Settings → Privacy & Security → Screen & System Audio Recording → System Audio Recording Only.")
                         Button("Open Settings") { Permissions.open("Privacy_ScreenCapture") }
                             .buttonStyle(.plain).font(.system(size: 11, weight: .semibold))
                             .foregroundStyle(.white.opacity(0.85))
@@ -521,32 +521,32 @@ struct SettingsPanel: View {
     @ViewBuilder private var audioAccessNote: some View {
         if (bgStyle == .pulse || bars != .off) && !BeatMeter.granted {
             note(state.onLockScreen ? "This needs audio access. Unlock your Mac and allow it when macOS asks."
-                 : "macOS will ask for audio access in a moment. Click Allow and the visuals will come to life.")
+                 : "macOS is about to ask for audio access. Click Allow and the visuals will start moving.")
         }
     }
 
     private var lyricsPage: some View {
         VStack(alignment: .leading, spacing: 12) {
             card {
-                setting("Show lyrics", "Synced lyrics in the full-screen view, lighting up letter by letter as they're sung.") {
+                setting("Show lyrics", "Shows the lyrics in the full-screen view and fills them in as they're sung.") {
                     Segmented(value: $lyricsEnabled, options: [(false, "Off"), (true, "On")])
                 }
             }
             if !lyricsEnabled {
-                note("When this is on, the song's title, artist, album and length are sent to LRCLIB, a free community lyrics site, to find the words. While it's off, nothing gets sent at all.")
+                note("To find lyrics, the app sends the song's title, artist, album and length to LRCLIB, a free lyrics site run by the community. Nothing is sent while this is off.")
             } else {
                 card {
-                    setting("Size", "Go bigger to read from across the room, or smaller for a tidier look.") {
+                    setting("Size", "Make them bigger if you're watching from across the room.") {
                         Segmented(value: $lyricsSize, options: [(.small, "Small"), (.medium, "Medium"), (.large, "Large")])
                     }
                     divider
-                    setting("Fill speed", "How fast each line lights up. Relaxed takes its time, while Quick races ahead of the singer.") {
+                    setting("Fill speed", "How fast each line fills in. If it's running ahead of the singer, try Relaxed.") {
                         Segmented(value: $fill, options: [(.relaxed, "Relaxed"), (.normal, "Normal"), (.quick, "Quick")])
                     }
                 }
                 .transition(.opacity.combined(with: .move(edge: .top)))
                 card {
-                    setting("Translate", "Songs in another language get a translation tucked under each line, so you actually know what you're singing.") {
+                    setting("Translate", "If a song isn't in your language, a translation shows up under each line.") {
                         Segmented(value: $translate, options: [(false, "Off"), (true, "On")])
                     }
                     if translate {
@@ -555,24 +555,24 @@ struct SettingsPanel: View {
                     }
                 }
                 .transition(.opacity.combined(with: .move(edge: .top)))
-                note("Lyrics come from LRCLIB (lrclib.net) and belong to their respective owners.")
+                note("Lyrics are from LRCLIB (lrclib.net) and belong to their owners.")
             }
         }
     }
 
     private var lockScreen: some View {
         VStack(alignment: .leading, spacing: 12) {
-            if overlayDisabled { offNote("The lock screen is switched off right now.", turnOn: { overlayDisabled = false }) }
+            if overlayDisabled { offNote("The lock screen is turned off at the moment.", turnOn: { overlayDisabled = false }) }
             card {
-                setting("Opens as", "Widget keeps things small and tidy. Full screen goes all in with the artwork, the clock and the lyrics.") {
+                setting("Opens as", "Widget is small and stays out of the way. Full screen shows the artwork, clock and lyrics.") {
                     Segmented(value: $lockOpens, options: [(.widget, "Widget"), (.fullScreen, "Full screen")])
                 }
                 divider
-                setting("Position", "Slide the widget up or down until it sits just right with your wallpaper.") {
+                setting("Position", "Move the widget up or down so it doesn't cover anything on your wallpaper.") {
                     Segmented(value: $position, options: [(.higher, "Higher"), (.middle, "Middle"), (.lower, "Lower")])
                 }
                 divider
-                setting("Size", "Smaller and subtler, or bigger and easier to hit.") {
+                setting("Size", "Make the widget smaller or bigger.") {
                     Segmented(value: $size, options: [(.small, "Small"), (.medium, "Medium"), (.large, "Large")])
                 }
             }
@@ -583,16 +583,16 @@ struct SettingsPanel: View {
 
     private var wallpaper: some View {
         VStack(alignment: .leading, spacing: 12) {
-            if !desktopMode { offNote("The desktop wallpaper is switched off right now.", turnOn: { desktopMode = true }) }
+            if !desktopMode { offNote("The desktop wallpaper is turned off at the moment.", turnOn: { desktopMode = true }) }
             card {
-                setting("Shows", "Pick what makes it onto your wallpaper, and switch off anything that feels like too much.") {
+                setting("Shows", "Choose what shows up on the wallpaper. Turn things off if it feels too busy.") {
                     ToggleChips(items: lyricsEnabled
                                 ? [("wpArt", "Art"), ("wpLyrics", "Lyrics"), ("wpClock", "Clock"), ("wpVisualizer", "Visuals")]
                                 : [("wpArt", "Art"), ("wpClock", "Clock"), ("wpVisualizer", "Visuals")])
                 }
                 divider
                 // Only does anything when System Settings → Appearance → icons are "Tinted".
-                setting("Icon tint", "If your Mac uses tinted icons (System Settings → Appearance), they'll take on the album's colour while the wallpaper's showing, then switch back to yours afterwards. Pick a tint yourself and \(Brand.name) will leave it alone.") {
+                setting("Icon tint", "If you use tinted icons (System Settings → Appearance), they'll change to match the album while the wallpaper is on, then go back afterwards. If you change the tint yourself, the app won't touch it.") {
                     Segmented(value: $iconTint, options: [(false, "Off"), (true, "Album colour")])
                 }
             }
@@ -615,7 +615,7 @@ struct SettingsPanel: View {
     @ViewBuilder private var translateNote: some View {
         let language = Locale.current.localizedString(forLanguageCode: Locale.current.language.languageCode?.identifier ?? "en") ?? "your language"
         if lyrics.translationNotes.isEmpty {
-            note("Into \(language), even when a song switches language halfway through. It all happens on your Mac, so nothing is sent anywhere.")
+            note("Translates into \(language), and works with songs that switch languages too. It's done on your Mac, so the lyrics don't get sent anywhere.")
         } else {
             VStack(alignment: .leading, spacing: 8) {
                 ForEach(lyrics.translationNotes) { n in
@@ -644,13 +644,13 @@ struct SettingsPanel: View {
         let now: String
         switch state.power {
         case .full: now = ""
-        case .reduced: now = " Right now it's easing off."
-        case .minimal: now = " Right now Low Power Mode is on, so animations are paused."
+        case .reduced: now = " At the moment it's running lighter."
+        case .minimal: now = " Low Power Mode is on, so animations are paused."
         }
         switch saver {
-        case .off: return "Everything runs at full speed, all the time.\(now)"
-        case .auto: return "On battery, things ease off a little with lower frame rates and a lighter halo. In Low Power Mode, animations take a break.\(now)"
-        case .on: return "Always runs a little lighter, with lower frame rates and a lighter halo. In Low Power Mode, animations take a break.\(now)"
+        case .off: return "Runs at full speed all the time.\(now)"
+        case .auto: return "On battery, it lowers the frame rate and tones down the halo to save power. In Low Power Mode the animations stop.\(now)"
+        case .on: return "Always runs a bit lighter, with a lower frame rate and a toned-down halo. In Low Power Mode the animations stop.\(now)"
         }
     }
 
@@ -658,9 +658,9 @@ struct SettingsPanel: View {
     private var permissions: some View {
         VStack(alignment: .leading, spacing: 12) {
             card {
-                permRow("Spotify", perms.spotify, detail: "Lets the app see what's playing and control it for you.", section: "Privacy_Automation")
+                permRow("Spotify", perms.spotify, detail: "Lets the app see what's playing and control it.", section: "Privacy_Automation")
                 divider
-                permRow("Music", perms.music, detail: "Same again, but for Apple Music.", section: "Privacy_Automation")
+                permRow("Music", perms.music, detail: "The same, but for Apple Music.", section: "Privacy_Automation")
                 divider
                 HStack(alignment: .top, spacing: 10) {
                     dot(audioGranted ? .green : .gray).padding(.top, 4)
@@ -672,8 +672,8 @@ struct SettingsPanel: View {
                                 .font(.system(size: 11)).foregroundStyle(.white.opacity(0.6))
                             if !audioGranted { fixButton("Privacy_ScreenCapture") }
                         }
-                        note(audioGranted ? "Powers the visuals. Only your music app is listened to, and nothing is ever recorded."
-                             : "This shows as working once a song plays and sound comes through. If the visuals stay still, switch on \(Brand.name) in Privacy & Security → Screen & System Audio Recording → System Audio Recording Only.")
+                        note(audioGranted ? "Used for the visuals. It only listens to your music app and never records anything."
+                             : "This turns green once a song plays and the app can hear it. If the visuals stay still, turn the app on in Privacy & Security → Screen & System Audio Recording → System Audio Recording Only.")
                     }
                 }
             }
@@ -1022,7 +1022,7 @@ struct BandSliders: View {
             row("Mids", value: auto ? Double(readout.mix.mids) : mids, key: "Mids") { mids = $0 }
             row("Treble", value: auto ? Double(readout.mix.treble) : treble, key: "Treble") { treble = $0 }
             if !auto && bass + mids + treble < 0.01 {
-                Text("Turn at least one up so it has something to react to.")
+                Text("Turn at least one of these up, or nothing will move.")
                     .font(.system(size: 10.5)).foregroundStyle(.white.opacity(0.55))
                     .frame(maxWidth: .infinity, alignment: .leading)
             }
