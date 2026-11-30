@@ -170,7 +170,7 @@ struct InstrumentalDots: View {
     let active: Bool
     let size: CGFloat
     var body: some View {
-        TimelineView(.animation(minimumInterval: 1.0 / 30, paused: !active)) { ctx in
+        TimelineView(.animation(minimumInterval: RecordMode.on ? 1.0 / 60 : 1.0 / 30, paused: !active)) { ctx in
             let t = ctx.date.timeIntervalSinceReferenceDate
             HStack(spacing: size * 0.28) {
                 ForEach(0..<3) { i in
@@ -202,7 +202,7 @@ struct KaraokeText: View {
         if state.minimal || Dbg.noFill {
             Text(text)                                   // Low Power Mode: whole line lit, no per-frame fill
         } else {
-            TimelineView(.animation(minimumInterval: state.reduced ? 1.0 / 10 : 1.0 / 20, paused: state.displayAsleep)) { _ in
+            TimelineView(.animation(minimumInterval: RecordMode.on ? 1.0 / 60 : state.reduced ? 1.0 / 10 : 1.0 / 20, paused: state.displayAsleep)) { _ in
                 Text(text).textRenderer(LetterFill(progress: progress))
             }
         }

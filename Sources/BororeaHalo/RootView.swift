@@ -155,13 +155,15 @@ struct ClockView: View {
     let height: CGFloat
     var body: some View {
         TimelineView(.everyMinute) { ctx in                // it doesn't show seconds
+            // Recording demo footage: a fixed time, so a looping video doesn't jump at the seam.
+            let date = RecordMode.on ? RecordMode.clock : ctx.date
             VStack(spacing: -height * 0.015) {
-                Text(ctx.date.formatted(.dateTime.weekday(.abbreviated).day().month(.abbreviated)))
+                Text(date.formatted(.dateTime.weekday(.abbreviated).day().month(.abbreviated)))
                     .font(.system(size: height * 0.027, weight: .semibold))
-                Text(ctx.date.formatted(.dateTime.hour(.defaultDigits(amPM: .omitted)).minute()))
+                Text(date.formatted(.dateTime.hour(.defaultDigits(amPM: .omitted)).minute()))
                     .font(.system(size: height * 0.15, weight: .semibold))
                     .contentTransition(.numericText())
-                    .animation(.spring(response: 0.5, dampingFraction: 0.8), value: ctx.date.formatted(.dateTime.minute()))
+                    .animation(.spring(response: 0.5, dampingFraction: 0.8), value: date.formatted(.dateTime.minute()))
             }
             .foregroundStyle(.white.opacity(0.62))
             .blendMode(.plusLighter)

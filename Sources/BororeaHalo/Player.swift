@@ -333,45 +333,34 @@ enum Palette {
 // MARK: - Demo mode (--demo)
 
 extension Player {
-    /// A built-in placeholder track with generated gradient artwork. No music app is asked
-    /// and nothing is downloaded, so footage contains no copyrighted art or lyrics.
+    /// A playlist of made-up songs in different genres (DemoPlaylist), each with artwork
+    /// drawn in code. No music app is asked and nothing is downloaded, so footage contains no
+    /// copyrighted art or lyrics. Each song plays for a few seconds, then the next starts.
     fileprivate func startDemo() {
-        let t = Track(id: "demo", name: "Glasslight", artist: "Bororea Halo demo", album: "Demo",
-                      duration: 96, artworkURL: nil, source: .music)
-        track = t
         isPlaying = true
-        basePos = 0
-        baseTime = CACurrentMediaTime()
-        let img = Self.demoArtwork()
-        artwork = img
-        blurredArtwork = Palette.blurred(img)
-        palette = Palette.extract(from: img)
         BeatMeter.shared.setMusicPlaying(true)
-        // Loop the track.
-        timer = .onMain(every: 1, tolerance: 0.2) { [weak self] in
-            guard let self, self.position >= t.duration - 0.5 else { return }
-            self.basePos = 0
-            self.baseTime = CACurrentMediaTime()
-            self.objectWillChange.send()
+        playDemoSong(0)
+        timer = .onMain(every: 1.0 / 60, tolerance: 0.002) { [weak self] in
+            guard let self, self.position >= DemoPlaylist.length else { return }
+            self.playDemoSong(DemoPlaylist.index + 1)
         }
     }
 
-    private static func demoArtwork() -> NSImage {
-        NSImage(size: NSSize(width: 600, height: 600), flipped: false) { r in
-            let g = NSGradient(colors: [NSColor(red: 0.98, green: 0.36, blue: 0.62, alpha: 1),
-                                        NSColor(red: 0.55, green: 0.27, blue: 0.95, alpha: 1),
-                                        NSColor(red: 0.12, green: 0.55, blue: 0.98, alpha: 1)])
-            g?.draw(in: r, angle: -45)
-            NSColor.white.withAlphaComponent(0.85).setFill()
-            let heights: [CGFloat] = [0.18, 0.33, 0.47, 0.31, 0.22]
-            let w = r.width * 0.07, gap = r.width * 0.045
-            var x = (r.width - (w * 5 + gap * 4)) / 2
-            for h in heights {
-                let bh = r.height * h
-                NSBezierPath(roundedRect: NSRect(x: x, y: r.midY - bh / 2, width: w, height: bh), xRadius: w / 2, yRadius: w / 2).fill()
-                x += w + gap
-            }
-            return true
+    private func playDemoSong(_ i: Int) {
+        DemoPlaylist.select(i)
+        let song = DemoPlaylist.current
+        basePos = 0
+        baseTime = CACurrentMediaTime()
+        let img = DemoPlaylist.artwork(song.art)
+        artwork = img
+        blurredArtwork = Palette.blurred(img)
+        palette = Palette.extract(from: img)
+        track = Track(id: "demo-\(DemoPlaylist.index)", name: song.name, artist: song.genre, album: "Bororea Halo demo",
+                      duration: DemoPlaylist.length, artworkURL: nil, source: .music)
+        BeatMeter.shared.noteTrackChange()
+        if RecordMode.on {
+            DistributedNotificationCenter.default().postNotificationName(
+                RecordMode.songChanged, object: String(DemoPlaylist.index), userInfo: nil, deliverImmediately: true)
         }
     }
 }

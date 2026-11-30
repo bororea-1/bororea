@@ -125,7 +125,7 @@ final class LyricsModel: ObservableObject {
         guard let track, Self.enabled else { cached = nil; status = .idle; lines = []; return }
         if LaunchOptions.demo {
             status = .synced
-            lines = DemoLyrics.lines
+            lines = LyricsFetcher.tidy(DemoPlaylist.current.lyrics)
             // Debug (-debugLRC <file>): the demo track uses these synced lyrics instead.
             if devTools, let f = UserDefaults.standard.string(forKey: "debugLRC"),
                let text = try? String(contentsOfFile: f, encoding: .utf8) { lines = LyricsFetcher.parseLRC(text) }
@@ -389,31 +389,4 @@ enum LyricsFetcher {
         if let first = merged.first, first.0 > 4, !first.1.isEmpty { merged.insert((0, ""), at: 0) }
         return merged.enumerated().map { LyricLine(id: $0.offset, time: $0.element.0, text: $0.element.1) }
     }
-}
-
-// MARK: - Demo lyrics (--demo)
-
-/// Original placeholder text written for the demo, not lyrics from any real song.
-enum DemoLyrics {
-    static let lines: [LyricLine] = {
-        let text: [(Double, String)] = [
-            (0, ""),
-            (5, "Lock the screen and let the colours run"),
-            (11, "Every beat a ring around the sun"),
-            (17, "Glass and light are spinning into view"),
-            (23, "The room goes quiet, the music carries through"),
-            (30, ""),
-            (34, "Words arrive the moment they are sung"),
-            (40, "Letter after letter, one by one"),
-            (46, "Hold the tempo, let the halo glow"),
-            (52, "Press play again and watch it flow"),
-            (59, ""),
-            (63, "Lock the screen and let the colours run"),
-            (69, "Every beat a ring around the sun"),
-            (75, "Glass and light are spinning into view"),
-            (81, "The room goes quiet, the music carries through"),
-            (88, "")
-        ]
-        return text.enumerated().map { LyricLine(id: $0.offset, time: $0.element.0, text: $0.element.1) }
-    }()
 }

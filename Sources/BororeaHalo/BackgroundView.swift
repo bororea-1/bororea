@@ -254,7 +254,7 @@ final class AmbientView: NSView {
     private func updatePulseTimer() {
         let want = style == .pulse && !paused && window != nil
         if want, pulseTimer == nil {
-            pulseTimer = .onMain(every: reduced ? 1.0 / 15 : 1.0 / 30, tolerance: 0.005) { [weak self] in self?.pulseTick() }
+            pulseTimer = .onMain(every: RecordMode.on ? 1.0 / 60 : reduced ? 1.0 / 15 : 1.0 / 30, tolerance: 0.005) { [weak self] in self?.pulseTick() }
         } else if !want {
             pulseTimer?.invalidate()
             pulseTimer = nil

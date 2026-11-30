@@ -1,5 +1,6 @@
 import AppKit
 import SwiftUI
+import Translation
 import Combine
 
 /// Where the app is showing: nowhere, on the lock screen (or --preview), or as the desktop wallpaper.
@@ -165,6 +166,14 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         }
         if devFlag("--test-hang") {
             DispatchQueue.main.asyncAfter(deadline: .now() + 1) { sleep(15) } // watchdog should abort us
+        }
+        if let lang = devValue("--prepare-translation") {
+            // Debug: show macOS's download prompt for one translation language (e.g. "es"), then quit.
+            let w = NSWindow(contentRect: NSRect(x: 0, y: 0, width: 420, height: 140), styleMask: [.titled], backing: .buffered, defer: false)
+            w.title = "\(Brand.name): translation download"
+            w.contentView = NSHostingView(rootView: PrepareTranslationView(source: Locale.Language(identifier: lang)))
+            w.center(); w.makeKeyAndOrderFront(nil)
+            NSApp.activate(ignoringOtherApps: true)
         }
         if let renderDir = devValue("--render-settings") {
             // Debug: render every settings page to PNGs, then quit.
@@ -449,7 +458,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
                 idleTimer = Timer.scheduledTimer(withTimeInterval: 3.05, repeats: false) { [weak self] _ in self?.track() }
             }
             if !state.uiVisible { withAnimation(.easeOut(duration: 0.3)) { state.uiVisible = true } }
-        } else if state.uiVisible, state.expanded, !state.showSettings, now.timeIntervalSince(lastMove) > 3 {
+        } else if state.uiVisible, state.expanded, !state.showSettings, !RecordMode.on, now.timeIntervalSince(lastMove) > 3 {
             withAnimation(.easeInOut(duration: 0.8)) { state.uiVisible = false }
             // never hide the cursor while you're using the desktop
             if state.presentation == .lock { NSCursor.setHiddenUntilMouseMoves(true) }
@@ -476,3 +485,18 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     }
 }
 
+
+
+/// Debug (--prepare-translation <lang>): asks macOS to download a translation language.
+private struct PrepareTranslationView: View {
+    let source: Locale.Language
+    @Local private var status = "Waiting for macOS…"
+    var body: some View {
+        Text(status).padding(30).frame(width: 420, height: 140)
+            .translationTask(TranslationSession.Configuration(source: source, target: Locale.current.language)) { session in
+                do { try await session.prepareTranslation(); status = "Ready. You can close this." ; NSLog("BororeaHalo translation ready") }
+                catch { status = "Didn't finish: \(error.localizedDescription)" }
+                try? await Task.sleep(for: .seconds(1.5)); exit(0)
+            }
+    }
+}

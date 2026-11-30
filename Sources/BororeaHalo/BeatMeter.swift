@@ -511,23 +511,36 @@ extension BeatMeter {
         var n = 0                                                   // sample counter
         var noiseSeed: UInt32 = 12345
         func noise() -> Float { noiseSeed = noiseSeed &* 1664525 &+ 1013904223; return Float(noiseSeed >> 8) / Float(1 << 24) * 2 - 1 }
-        let beat = Int(rate * 60 / 118)
+        var generation = -1
         let t = DispatchSource.makeTimerSource(queue: q)
         t.schedule(deadline: .now(), repeating: .milliseconds(20), leeway: .milliseconds(2))
         t.setEventHandler { [weak self] in
             guard let self else { return }
+            // Each demo song has its own tempo and sound; a new song starts its beat from the top.
+            let song = DemoPlaylist.beat
+            if DemoPlaylist.generation != generation { generation = DemoPlaylist.generation; n = 0 }
+            let beat = Int(rate * 60 / song.bpm)
+            let hatStep = max(beat / max(song.hatsPerBeat, 1), 1)
             for i in 0..<chunk {
                 let s = n + i
                 let inBeat = s % beat, bar = (s / beat) % 4
                 let tb = Float(inBeat) / rate                          // seconds since the beat
-                let kick = sin(2 * .pi * (50 + 60 * exp(-tb * 30)) * tb) * exp(-tb * 7) * 0.9
-                let snare = (bar == 1 || bar == 3) ? noise() * exp(-tb * 18) * 0.35 : 0
-                let offbeat = Float((s + beat / 2) % beat) / rate
-                let hat = noise() * exp(-offbeat * 60) * 0.12
+                let kickHere = song.fourOnTheFloor || bar == 0 || bar == 2 || (bar == 3 && inBeat > beat / 2)
+                let kt = song.fourOnTheFloor || bar != 3 ? tb : Float(inBeat - beat / 2) / rate
+                let kick = kickHere ? sin(2 * .pi * (50 + 60 * exp(-kt * 30)) * kt) * exp(-kt * 7) * song.kick : 0
+                let snare = (bar == 1 || bar == 3) ? noise() * exp(-tb * 18) * song.snare : 0
+                let th = Float(s % hatStep) / rate
+                let hat = noise() * exp(-th * 60) * song.hat
                 let ts = Float(s) / rate
-                let swell = 0.5 + 0.5 * sin(2 * .pi * ts / 16)
-                let pad = (sin(2 * .pi * 220 * ts) + sin(2 * .pi * 277.2 * ts) + sin(2 * .pi * 329.6 * ts)) * 0.05 * swell
-                buf[i] = kick + snare + hat + pad
+                let swell = 0.5 + 0.5 * sin(2 * .pi * ts / 8)
+                var pad: Float = 0
+                for f in song.chord { pad += sin(2 * .pi * f * ts) }
+                pad *= song.pad * swell
+                let bass = kickHere ? sin(2 * .pi * (45 + 15 * exp(-kt * 4)) * kt) * exp(-kt * 2.2) * song.bass : 0
+                let stab = (Float((s + beat / 2) % beat) / rate)
+                let guitar = song.guitar > 0
+                    ? (sin(2 * .pi * 110 * ts) > 0 ? 1 : -1) * (0.6 + 0.4 * noise()) * exp(-stab * 5) * song.guitar : 0
+                buf[i] = kick + snare + hat + pad + bass + guitar
             }
             n += chunk
             var abl = AudioBufferList(mNumberBuffers: 1,

@@ -171,7 +171,7 @@ struct BeatBump: ViewModifier {
     private var paused: Bool { state.displayAsleep || state.minimal || amount == 0 }
 
     func body(content: Content) -> some View {
-        TimelineView(.animation(minimumInterval: state.reduced ? 1.0 / 15 : 1.0 / 30, paused: bg != .pulse || paused)) { _ in
+        TimelineView(.animation(minimumInterval: RecordMode.on ? 1.0 / 60 : state.reduced ? 1.0 / 15 : 1.0 / 30, paused: bg != .pulse || paused)) { _ in
             let lvl = bg == .pulse ? BeatMeter.shared.pulse(.background) * strength.k : 0
             content.scaleEffect(1 + amount * CGFloat(lvl))
         }
