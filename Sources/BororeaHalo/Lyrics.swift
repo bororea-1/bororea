@@ -230,11 +230,11 @@ enum LyricsTranslator {
                 break
             case .supported:
                 result.notes.append(TranslationNote(source: source, needsDownload: true,
-                    text: "Parts of this song are in \(name). Download \(name) to translate them (a one-off download from Apple)."))
+                    text: "Parts of this song are in \(name). Download it once from Apple and every \(name) song after that is covered."))
                 continue
             default:
                 result.notes.append(TranslationNote(source: source, needsDownload: false,
-                    text: "Parts of this song are in \(name), which macOS can't translate yet."))
+                    text: "Parts of this song are in \(name), which macOS can't translate just yet."))
                 continue
             }
             let session = TranslationSession(installedSource: source, target: target)

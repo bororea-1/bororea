@@ -167,27 +167,27 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             DispatchQueue.main.asyncAfter(deadline: .now() + 1) { sleep(15) } // watchdog should abort us
         }
         if let renderDir = devValue("--render-settings") {
-            // Debug: render the settings panel (closed and with Advanced open) to PNGs, then quit.
+            // Debug: render every settings page to PNGs, then quit.
             let dir = renderDir
-            let was = UserDefaults.standard.bool(forKey: "advancedOpen")
+            let was = UserDefaults.standard.string(forKey: "settingsPage")
             SettingsPanel.debugRender = true
-            for open in [false, true] {
-                UserDefaults.standard.set(open, forKey: "advancedOpen")
+            for page in SettingsPage.allCases {
+                UserDefaults.standard.set(page.rawValue, forKey: "settingsPage")
                 let view = ZStack(alignment: .topLeading) {
                     Color(red: 0.25, green: 0.05, blue: 0.08)
                     SettingsPanel().padding(20)
                 }
-                .frame(width: 360, height: 1000, alignment: .topLeading)
+                .frame(width: SettingsPanel.width + 40, height: 600, alignment: .topLeading)
                 .environmentObject(state).environmentObject(player)
                 .environment(\.colorScheme, .dark)
                 let r = ImageRenderer(content: view)
                 r.scale = 2
                 if let img = r.nsImage, let tiff = img.tiffRepresentation,
                    let png = NSBitmapImageRep(data: tiff)?.representation(using: .png, properties: [:]) {
-                    try? png.write(to: URL(fileURLWithPath: "\(dir)/settings-\(open ? "advanced" : "closed").png"))
+                    try? png.write(to: URL(fileURLWithPath: "\(dir)/settings-\(page.rawValue).png"))
                 }
             }
-            UserDefaults.standard.set(was, forKey: "advancedOpen")
+            UserDefaults.standard.set(was, forKey: "settingsPage")
             exit(0)
         }
     }

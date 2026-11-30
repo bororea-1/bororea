@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Settings → Customise: four themes (Glass, Album glow, Neon rings, Night club), a Glass effect switch for solid panels instead of glass, and an option to give the lock screen widget and round buttons the same colours. Settings descriptions rewritten to be friendlier.
+- New Settings layout: a sidebar of pages (General, Appearance, Visualizer, Lyrics, Lock Screen, Wallpaper, Power, Permissions), with a short description under every setting. The Advanced section is gone: the sound-mix sliders now sit with the pulse and halo they control.
 - Lyrics → Translate (off by default): songs in another language get a translation under each line, in your Mac's language. Songs that mix languages are translated line by line. Translated on the Mac by macOS; the first time, macOS asks to download the language.
 - Glass: one frosted look everywhere, with an edge lit from above, a soft inner glow and a shadow underneath. The Clear / Frosted choice is gone.
 - Settings → Show on: Lock screen and Desktop switches side by side, so each can be on or off on its own. Their own settings only show while they're on. The Lock screen switch is the same setting as the menu's Disable Lock Screen Overlay.

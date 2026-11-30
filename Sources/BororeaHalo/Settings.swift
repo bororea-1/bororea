@@ -80,22 +80,52 @@ var morph: Animation { Motion.current.spring }
 
 // MARK: - Liquid Glass
 
+/// Which glass: the settings panel always wears the theme; the widget and round buttons
+/// only when Settings → Customise → Widget and buttons is on.
+enum GlassRole { case widget, settings }
+
 struct AppGlass<S: Shape>: ViewModifier {
     let shape: S
     var interactive = false
     var highlighted = false
+    var role: GlassRole = .widget
+    @AppStorage("theme") private var theme: AppTheme = .glass
+    @AppStorage("themeWidget") private var themeWidget = false
+    @AppStorage("glassEffect") private var glassOn = true
+    @ObservedObject private var player = Player.shared
 
-    func body(content: Content) -> some View {
+    /// The settings panel always wears the theme; the widget and buttons only when asked.
+    private var colors: ThemeColors {
+        role == .settings || themeWidget ? theme.colors(palette: player.palette) : ThemeColors()
+    }
+
+    private var glass: Glass {
         var g: Glass = .regular
-        if highlighted { g = g.tint(.white.opacity(0.2)) }
+        if role == .widget, let tint = colors.glassTint { g = g.tint(tint) }
+        if highlighted { g = g.tint(colors.themed && role == .widget ? colors.accent.opacity(0.55) : .white.opacity(0.2)) }
         if interactive { g = g.interactive() }
-        // One panel look everywhere (widget, settings, buttons). No milky fill on top, so
-        // the glass shows what's behind it; the edge is lit from above to give it thickness.
-        return content
-            .overlay(GlassRim(shape: shape).allowsHitTesting(false))
-            .glassEffect(g, in: shape)
-            .background(shape.fill(.black.opacity(0.001))           // shadow needs something to cast from
-                .shadow(color: .black.opacity(0.22), radius: 16, y: 6))
+        return g
+    }
+
+    // One panel look everywhere (widget, settings, buttons). No milky fill on top, so
+    // the glass shows what's behind it; the edge is lit from above to give it thickness.
+    @ViewBuilder func body(content: Content) -> some View {
+        let shadow = shape.fill(.black.opacity(0.001))              // shadow needs something to cast from
+            .shadow(color: .black.opacity(0.22), radius: 16, y: 6)
+        if glassOn {
+            content.overlay(GlassRim(shape: shape).allowsHitTesting(false))   // the shine on the rim is part of the glass
+                .glassEffect(glass, in: shape).background(shadow)
+        } else {
+            // Settings → Customise → Glass effect off: solid panels in the theme's colour, no shine.
+            let base = role == .settings || themeWidget ? colors.solid : ThemeColors().solid
+            content.background {
+                ZStack {
+                    shape.fill(base)
+                    if highlighted { shape.fill(colors.themed && role == .widget ? colors.accent.opacity(0.45) : .white.opacity(0.18)) }
+                }
+            }
+            .background(shadow)
+        }
     }
 }
 
@@ -125,8 +155,8 @@ private struct GlassRim<S: Shape>: View {
 }
 
 extension View {
-    func appGlass<S: Shape>(_ shape: S, interactive: Bool = false, highlighted: Bool = false) -> some View {
-        modifier(AppGlass(shape: shape, interactive: interactive, highlighted: highlighted))
+    func appGlass<S: Shape>(_ shape: S, interactive: Bool = false, highlighted: Bool = false, role: GlassRole = .widget) -> some View {
+        modifier(AppGlass(shape: shape, interactive: interactive, highlighted: highlighted, role: role))
     }
 }
 
@@ -150,9 +180,6 @@ struct BeatBump: ViewModifier {
 
 // MARK: - Settings panel
 
-/// Settings, grouped into categories of compact "label — control" rows. The panel is sized
-/// to exactly fit its contents (no empty space), grows downward when Advanced opens, and
-/// only scrolls if it's taller than the screen.
 /// Lets a container (the menu bar panel) cap the settings panel's height.
 private struct SettingsMaxHeightKey: EnvironmentKey { static let defaultValue: CGFloat? = nil }
 extension EnvironmentValues {
@@ -162,9 +189,62 @@ extension EnvironmentValues {
     }
 }
 
+/// The settings pages, in sidebar order.
+enum SettingsPage: String, CaseIterable, Identifiable {
+    case general, customise, appearance, visualizer, lyrics, lockScreen, wallpaper, power, permissions
+    var id: String { rawValue }
+    var title: String {
+        switch self {
+        case .general: "General"
+        case .customise: "Customise"
+        case .appearance: "Appearance"
+        case .visualizer: "Visualizer"
+        case .lyrics: "Lyrics"
+        case .lockScreen: "Lock Screen"
+        case .wallpaper: "Wallpaper"
+        case .power: "Power"
+        case .permissions: "Permissions"
+        }
+    }
+    var icon: String {
+        switch self {
+        case .general: "switch.2"
+        case .customise: "paintbrush"
+        case .appearance: "paintpalette"
+        case .visualizer: "waveform"
+        case .lyrics: "quote.bubble"
+        case .lockScreen: "lock"
+        case .wallpaper: "menubar.dock.rectangle"
+        case .power: "leaf"
+        case .permissions: "checkmark.shield"
+        }
+    }
+    /// One line under the page title.
+    var subtitle: String {
+        switch self {
+        case .general: "Pick where the music takes over."
+        case .customise: "Make it feel like yours."
+        case .appearance: "Set the mood behind your music."
+        case .visualizer: "Watch the music, not just hear it."
+        case .lyrics: "Sing along, word for word."
+        case .lockScreen: "What greets you when you lock up."
+        case .wallpaper: "Your desktop, dressed up for the song."
+        case .power: "Keep the show going without draining your battery."
+        case .permissions: "The behind-the-scenes bits that make it all work."
+        }
+    }
+}
+
+/// Settings: a sidebar of pages on the left, the chosen page on the right. Each setting is
+/// a row (name and control) with a short description under it. The panel keeps one size
+/// while you switch pages; a long page scrolls. It reopens on the last page you used.
 struct SettingsPanel: View {
     @Environment(\.settingsMaxHeight) private var maxHeightOverride
     @EnvironmentObject var state: AppState
+    @AppStorage("settingsPage") private var page: SettingsPage = .general
+    @AppStorage("glassEffect") private var glassOn = true
+    @AppStorage("theme") private var theme: AppTheme = .glass
+    @AppStorage("themeWidget") private var themeWidget = false
     @AppStorage("backgroundStyle") private var bgStyle: BackgroundStyle = .flowing
     @AppStorage("pulseStrength") private var pulse: PulseStrength = .medium
     @AppStorage("motion") private var motion: Motion = .bouncy
@@ -182,97 +262,224 @@ struct SettingsPanel: View {
     @AppStorage("desktopMode") private var desktopMode = false
     @AppStorage("iconTint") private var iconTint = false
     @AppStorage("batterySaver") private var saver: BatterySaver = .off
-    @AppStorage("advancedOpen") private var advancedOpen = false
     @AppStorage("lyricsEnabled") private var lyricsEnabled = false
     @AppStorage("lyricsTranslate") private var translate = false
     @ObservedObject private var lyrics = LyricsModel.shared
     @Local private var download: TranslationSession.Configuration?
     @AppStorage("lockOverlayDisabled") private var overlayDisabled = false
     @ObservedObject private var perms = PermissionStatus.shared
-    @Local private var contentHeight: CGFloat = 0
 
-    /// Debug renders can't draw scroll view contents, so they render the content directly.
+    /// Debug renders can't draw scroll view contents, so they render the page directly.
     static var debugRender = false
-    static let width: CGFloat = 316
-    private static let labelWidth: CGFloat = 76
+    static let width: CGFloat = 540
+    private static let sidebarWidth: CGFloat = 156
+    private static let preferredHeight: CGFloat = 540
 
     var body: some View {
-        if Self.debugRender {
-            content.frame(width: Self.width).appGlass(.rect(cornerRadius: 24))
-        } else {
-            panel
-        }
-    }
-
-    private var panel: some View {
         let maxHeight = maxHeightOverride ?? (NSScreen.screens.first?.frame.height ?? 900) - 190
-        return ScrollView(.vertical) {
-            content
-                .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { h in
-                    withAnimation(morph) { contentHeight = h }
+        HStack(spacing: 0) {
+            sidebar
+                .background(colors.sidebar ?? .clear)
+            Rectangle().fill(.white.opacity(0.1)).frame(width: 1)
+            Group {
+                if Self.debugRender {
+                    pageContent.frame(maxHeight: .infinity, alignment: .top).clipped()
+                } else {
+                    ScrollView(.vertical) { pageContent }
+                        .scrollIndicators(.never)
+                        .id(page)                                  // each page starts at the top
                 }
+            }
+            .frame(maxWidth: .infinity)
         }
-        .scrollIndicators(.never)
-        .scrollDisabled(contentHeight <= maxHeight)
-        .frame(width: Self.width, height: min(max(contentHeight, 40), maxHeight), alignment: .top)
-        .appGlass(.rect(cornerRadius: 24))
+        .frame(width: Self.width, height: min(Self.preferredHeight, maxHeight))
+        .background(colors.wash ?? .clear)
+        .clipShape(.rect(cornerRadius: 24))
+        .environment(\.themeColors, colors)
+        .appGlass(.rect(cornerRadius: 24), role: .settings)
+        .animation(.easeInOut(duration: 0.35), value: theme)
+        .animation(.easeInOut(duration: 0.6), value: colors)
         .animation(morph, value: bgStyle)
         .animation(morph, value: bars)
         .animation(morph, value: desktopMode)
         .animation(morph, value: overlayDisabled)
+        .animation(morph, value: lyricsEnabled)
+        .animation(morph, value: translate)
         .onAppear { HaloAutoReadout.watchers += 1; perms.refresh() }
         .onDisappear { HaloAutoReadout.watchers -= 1 }
     }
 
-    private var content: some View {
+    /// This theme's colours, for the song playing now.
+    private var colors: ThemeColors { theme.colors(palette: player.palette) }
+
+    // MARK: Sidebar
+
+    private var sidebar: some View {
+        VStack(alignment: .leading, spacing: 2) {
+            Text(Brand.name)
+                .font(.system(size: 12, weight: .bold))
+                .foregroundStyle(.white.opacity(0.9))
+                .padding(.horizontal, 10)
+                .padding(.top, 4)
+                .padding(.bottom, 10)
+            ForEach(SettingsPage.allCases) { p in
+                SidebarItem(page: p, selected: page == p, warning: hasWarning(p), colors: colors) {
+                    withAnimation(.spring(response: 0.3, dampingFraction: 0.85)) { page = p }
+                }
+            }
+            Spacer(minLength: 8)
+            Text("Version \(Brand.version)")
+                .font(.system(size: 10))
+                .foregroundStyle(.white.opacity(0.4))
+                .padding(.horizontal, 10)
+        }
+        .padding(10)
+        .frame(width: Self.sidebarWidth, alignment: .leading)
+        .frame(maxHeight: .infinity, alignment: .top)
+    }
+
+    /// A small dot on pages that need attention (a permission off, a language to download).
+    private func hasWarning(_ p: SettingsPage) -> Bool {
+        switch p {
+        case .permissions: perms.spotify == .denied || perms.music == .denied
+        case .lyrics: translate && lyrics.translationNotes.contains(where: \.needsDownload)
+        case .general: LockOverlay.reason != nil && !overlayDisabled
+        default: false
+        }
+    }
+
+    // MARK: Pages
+
+    private var pageContent: some View {
         VStack(alignment: .leading, spacing: 14) {
-            if let reason = LockOverlay.reason, !overlayDisabled {   // turned off by hand: the switch below says so
+            VStack(alignment: .leading, spacing: 3) {
+                HStack(spacing: 8) {
+                    if colors.tiles {
+                        Image(systemName: page.icon)
+                            .font(.system(size: 12, weight: .bold))
+                            .foregroundStyle(.white)
+                            .frame(width: 24, height: 24)
+                            .background(RoundedRectangle(cornerRadius: 7, style: .continuous).fill(ThemeColors.tile(page)))
+                    }
+                    Text(page.title)
+                        .font(.system(size: colors.serif ? 20 : 18, weight: .bold, design: colors.serif ? .serif : .default))
+                        .foregroundStyle(.white)
+                }
+                Text(page.subtitle)
+                    .font(.system(size: 11.5, design: colors.serif ? .serif : .default))
+                    .italic(colors.serif)
+                    .foregroundStyle(colors.muted)
+            }
+            .padding(.bottom, 2)
+            switch page {
+            case .general: general
+            case .customise: customise
+            case .appearance: appearance
+            case .visualizer: visualizer
+            case .lyrics: lyricsPage
+            case .lockScreen: lockScreen
+            case .wallpaper: wallpaper
+            case .power: power
+            case .permissions: permissions
+            }
+        }
+        .padding(.horizontal, 18)
+        .padding(.vertical, 16)
+        .frame(maxWidth: .infinity, alignment: .leading)
+    }
+
+    private var general: some View {
+        VStack(alignment: .leading, spacing: 12) {
+            if let reason = LockOverlay.reason, !overlayDisabled {   // turned off by hand: the switch says so
                 note(reason)
             }
-            // Where the app shows: each can be on or off on its own.
-            group("Show on", icon: "macwindow.on.rectangle") {
+            card {
                 // Same setting as the menu bar's "Disable Lock Screen Overlay", shown the other way round.
-                row("Lock screen") {
+                setting("Lock screen", "Your music stays front and centre when you lock up, with the player sitting right there on the lock screen.") {
                     Segmented(value: Binding(get: { !overlayDisabled }, set: { overlayDisabled = !$0 }),
                               options: [(false, "Off"), (true, "On")])
                 }
-                row("Desktop") {
+                divider
+                setting("Desktop", "Turns your wallpaper into the full-screen view while a song's playing, tucked neatly behind your windows and icons.") {
                     Segmented(value: $desktopMode, options: [(false, "Off"), (true, "On")])
                 }
             }
+            note("Use one, both or neither. Each has its own page in the sidebar if you want to fine-tune it.")
+        }
+    }
 
-            group("Appearance", icon: "paintpalette") {
-                row("Background") {
+    private var customise: some View {
+        VStack(alignment: .leading, spacing: 12) {
+            card {
+                Text("Theme")
+                    .font(.system(size: 12.5, weight: .semibold))
+                    .foregroundStyle(.white.opacity(0.92))
+                LazyVGrid(columns: [GridItem(.flexible(), spacing: 8), GridItem(.flexible(), spacing: 8)], spacing: 8) {
+                    ForEach(AppTheme.allCases) { t in
+                        ThemeTile(theme: t, selected: theme == t, palette: player.palette) {
+                            withAnimation(.easeInOut(duration: 0.35)) { theme = t }
+                        }
+                    }
+                }
+                note(theme.blurb)
+            }
+            card {
+                setting("Glass effect", glassOn
+                        ? "Panels are see-through glass that picks up whatever's behind them."
+                        : "Panels are solid, in the theme's own colour. Bolder, and easier to read over busy wallpapers.") {
+                    Segmented(value: $glassOn, options: [(true, "On"), (false, "Off")])
+                }
+            }
+            card {
+                setting("Widget and buttons", theme == .glass
+                        ? "Pick a theme above and the lock screen widget and round buttons can wear its colours too."
+                        : "Gives the lock screen widget and the round buttons the same \(theme.title.lowercased()) colours, so everything matches.") {
+                    Segmented(value: $themeWidget, options: [(false, "Off"), (true, "On")])
+                }
+                .opacity(theme == .glass ? 0.45 : 1)
+                .disabled(theme == .glass)
+            }
+        }
+    }
+
+    private var appearance: some View {
+        VStack(alignment: .leading, spacing: 12) {
+            card {
+                setting("Background", "Flowing melts the album's colours together, Artwork turns the cover into a soft blur, and Pulse flashes with every beat.") {
                     Segmented(value: $bgStyle, options: [(.flowing, "Flowing"), (.artwork, "Artwork"), (.pulse, "Pulse")])
                 }
                 if bgStyle == .pulse {
-                    row("Pulse") {
+                    divider
+                    setting("Pulse strength", "Anything from a gentle glow to a full-on flash. Turn it up for the heavier stuff.") {
                         Segmented(value: $pulse, options: [(.subtle, "Subtle"), (.medium, "Medium"), (.strong, "Strong")])
                     }
                     .transition(.opacity.combined(with: .move(edge: .top)))
                 }
-                row("Animation") {
+                divider
+                setting("Animation", "How everything moves when you click around. Bouncy has a bit of life to it, Smooth glides, and Snappy gets straight to the point.") {
                     Segmented(value: $motion, options: [(.bouncy, "Bouncy"), (.smooth, "Smooth"), (.snappy, "Snappy")])
                 }
             }
+            if bgStyle == .pulse {
+                card {
+                    BandSliders(title: "Pulse follows", prefix: "bg")
+                    note("Choose which part of the song sets the pulse off. Leave it on Auto and it'll find the main instruments for you.")
+                }
+                .transition(.opacity.combined(with: .move(edge: .top)))
+            }
+            audioAccessNote
+        }
+    }
 
-            group("Visualizer", icon: "waveform") {
-                row("Style") {
+    private var visualizer: some View {
+        VStack(alignment: .leading, spacing: 12) {
+            card {
+                setting("Style", "Halo wraps neon rings around the artwork that bend and stretch with the sound. Bars keeps it simple with a spectrum under the player.") {
                     Segmented(value: $bars, options: [(.off, "Off"), (.halo, "Halo"), (.underControls, "Bars")])
                 }
-                if !audioGranted && player.isPlaying {
-                    // Music is playing but no sound has reached the app: audio permission is probably off.
-                    VStack(alignment: .leading, spacing: 6) {
-                        Text("Visuals not moving? \(Brand.name) needs permission to hear the music app (only that app; nothing is recorded). Turn on \(Brand.name) in System Settings → Privacy & Security → Screen & System Audio Recording → System Audio Recording Only.")
-                            .font(.system(size: 10.5)).foregroundStyle(.white.opacity(0.55))
-                            .fixedSize(horizontal: false, vertical: true)
-                        Button("Open Settings") { Permissions.open("Privacy_ScreenCapture") }
-                            .buttonStyle(.plain).font(.system(size: 11, weight: .semibold))
-                            .foregroundStyle(.white.opacity(0.85))
-                    }
-                }
                 if bars == .halo {
-                    row("Intensity") {
+                    divider
+                    setting("Intensity", "How far the rings reach out. Auto reads each song and picks something that suits it.") {
                         HStack(spacing: 6) {
                             // In Auto the slider is locked and shows the value Auto picked live.
                             Slider(value: Binding(get: { haloAuto ? autoReadout.value : haloIntensity },
@@ -289,93 +496,126 @@ struct SettingsPanel: View {
                     .transition(.opacity.combined(with: .move(edge: .top)))
                 }
             }
-
-            if (bgStyle == .pulse || bars != .off) && !BeatMeter.granted {
-                Text(state.onLockScreen ? "Needs audio access. Unlock your Mac and allow it when asked."
-                     : "macOS will ask for audio access. Click Allow.")
-                    .font(.system(size: 10.5)).foregroundStyle(.white.opacity(0.55))
+            if bars == .halo {
+                card {
+                    BandSliders(title: "Halo follows", prefix: "halo")
+                    note("Choose which sounds shape the rings. Auto listens for each song's main instruments, so a bass-heavy track and a slow ballad both look right.")
+                }
+                .transition(.opacity.combined(with: .move(edge: .top)))
             }
+            if !audioGranted && player.isPlaying {
+                // Music is playing but no sound has reached the app: audio permission is probably off.
+                card {
+                    VStack(alignment: .leading, spacing: 6) {
+                        note("Visuals not moving? \(Brand.name) needs permission to hear your music app (just that app, and nothing is ever recorded). Switch it on in System Settings → Privacy & Security → Screen & System Audio Recording → System Audio Recording Only.")
+                        Button("Open Settings") { Permissions.open("Privacy_ScreenCapture") }
+                            .buttonStyle(.plain).font(.system(size: 11, weight: .semibold))
+                            .foregroundStyle(.white.opacity(0.85))
+                    }
+                }
+            }
+            audioAccessNote
+        }
+    }
 
-            group("Lyrics", icon: "quote.bubble") {
-                row("Show") {
+    @ViewBuilder private var audioAccessNote: some View {
+        if (bgStyle == .pulse || bars != .off) && !BeatMeter.granted {
+            note(state.onLockScreen ? "This needs audio access. Unlock your Mac and allow it when macOS asks."
+                 : "macOS will ask for audio access in a moment. Click Allow and the visuals will come to life.")
+        }
+    }
+
+    private var lyricsPage: some View {
+        VStack(alignment: .leading, spacing: 12) {
+            card {
+                setting("Show lyrics", "Synced lyrics in the full-screen view, lighting up letter by letter as they're sung.") {
                     Segmented(value: $lyricsEnabled, options: [(false, "Off"), (true, "On")])
                 }
-                if !lyricsEnabled {
-                    note("When on, the song's title, artist, album and length are sent to LRCLIB, a free community lyrics database, to find synced lyrics.")
-                } else {
-                row("Size") {
-                    Segmented(value: $lyricsSize, options: [(.small, "Small"), (.medium, "Medium"), (.large, "Large")])
-                }
-                row("Fill speed") {
-                    Segmented(value: $fill, options: [(.relaxed, "Relaxed"), (.normal, "Normal"), (.quick, "Quick")])
-                }
-                row("Translate") {
-                    Segmented(value: $translate, options: [(false, "Off"), (true, "On")])
-                }
-                if translate {
-                    translateNote
-                        .transition(.opacity.combined(with: .move(edge: .top)))
-                }
-                note("Lyrics from LRCLIB (lrclib.net). Lyrics belong to their respective owners.")
-                }
             }
-
-            if !overlayDisabled {
-                group("Lock screen", icon: "lock") {
-                    row("Opens as") {
-                        Segmented(value: $lockOpens, options: [(.widget, "Widget"), (.fullScreen, "Full screen")])
+            if !lyricsEnabled {
+                note("When this is on, the song's title, artist, album and length are sent to LRCLIB, a free community lyrics site, to find the words. While it's off, nothing gets sent at all.")
+            } else {
+                card {
+                    setting("Size", "Go bigger to read from across the room, or smaller for a tidier look.") {
+                        Segmented(value: $lyricsSize, options: [(.small, "Small"), (.medium, "Medium"), (.large, "Large")])
                     }
-                    row("Position") {
-                        Segmented(value: $position, options: [(.higher, "Higher"), (.middle, "Middle"), (.lower, "Lower")])
-                    }
-                    row("Size") {
-                        Segmented(value: $size, options: [(.small, "Small"), (.medium, "Medium"), (.large, "Large")])
+                    divider
+                    setting("Fill speed", "How fast each line lights up. Relaxed takes its time, while Quick races ahead of the singer.") {
+                        Segmented(value: $fill, options: [(.relaxed, "Relaxed"), (.normal, "Normal"), (.quick, "Quick")])
                     }
                 }
                 .transition(.opacity.combined(with: .move(edge: .top)))
-            }
-
-            if desktopMode {
-                group("Wallpaper", icon: "menubar.dock.rectangle") {
-                    row("Shows") {
-                        ToggleChips(items: lyricsEnabled
-                                    ? [("wpArt", "Art"), ("wpLyrics", "Lyrics"), ("wpClock", "Clock"), ("wpVisualizer", "Visuals")]
-                                    : [("wpArt", "Art"), ("wpClock", "Clock"), ("wpVisualizer", "Visuals")])
+                card {
+                    setting("Translate", "Songs in another language get a translation tucked under each line, so you actually know what you're singing.") {
+                        Segmented(value: $translate, options: [(false, "Off"), (true, "On")])
                     }
-                    // Only does anything when System Settings → Appearance → icons are "Tinted".
-                    VStack(alignment: .leading, spacing: 4) {
-                        row("Icon tint") {
-                            Segmented(value: $iconTint, options: [(false, "Off"), (true, "Album colour")])
-                        }
-                        Text("Changes your Mac's icon tint (System Settings → Appearance → Tinted icons) to the album colour while the wallpaper shows, then puts yours back. If you pick a tint yourself, \(Brand.name) keeps it and turns this off.")
-                            .font(.system(size: 10.5)).foregroundStyle(.white.opacity(0.55))
-                            .fixedSize(horizontal: false, vertical: true)
+                    if translate {
+                        translateNote
+                            .transition(.opacity.combined(with: .move(edge: .top)))
                     }
                 }
                 .transition(.opacity.combined(with: .move(edge: .top)))
+                note("Lyrics come from LRCLIB (lrclib.net) and belong to their respective owners.")
             }
+        }
+    }
 
-            group("Power", icon: "leaf") {
-                row("Battery saver") {
+    private var lockScreen: some View {
+        VStack(alignment: .leading, spacing: 12) {
+            if overlayDisabled { offNote("The lock screen is switched off right now.", turnOn: { overlayDisabled = false }) }
+            card {
+                setting("Opens as", "Widget keeps things small and tidy. Full screen goes all in with the artwork, the clock and the lyrics.") {
+                    Segmented(value: $lockOpens, options: [(.widget, "Widget"), (.fullScreen, "Full screen")])
+                }
+                divider
+                setting("Position", "Slide the widget up or down until it sits just right with your wallpaper.") {
+                    Segmented(value: $position, options: [(.higher, "Higher"), (.middle, "Middle"), (.lower, "Lower")])
+                }
+                divider
+                setting("Size", "Smaller and subtler, or bigger and easier to hit.") {
+                    Segmented(value: $size, options: [(.small, "Small"), (.medium, "Medium"), (.large, "Large")])
+                }
+            }
+            .opacity(overlayDisabled ? 0.45 : 1)
+            .disabled(overlayDisabled)
+        }
+    }
+
+    private var wallpaper: some View {
+        VStack(alignment: .leading, spacing: 12) {
+            if !desktopMode { offNote("The desktop wallpaper is switched off right now.", turnOn: { desktopMode = true }) }
+            card {
+                setting("Shows", "Pick what makes it onto your wallpaper, and switch off anything that feels like too much.") {
+                    ToggleChips(items: lyricsEnabled
+                                ? [("wpArt", "Art"), ("wpLyrics", "Lyrics"), ("wpClock", "Clock"), ("wpVisualizer", "Visuals")]
+                                : [("wpArt", "Art"), ("wpClock", "Clock"), ("wpVisualizer", "Visuals")])
+                }
+                divider
+                // Only does anything when System Settings → Appearance → icons are "Tinted".
+                setting("Icon tint", "If your Mac uses tinted icons (System Settings → Appearance), they'll take on the album's colour while the wallpaper's showing, then switch back to yours afterwards. Pick a tint yourself and \(Brand.name) will leave it alone.") {
+                    Segmented(value: $iconTint, options: [(false, "Off"), (true, "Album colour")])
+                }
+            }
+            .opacity(desktopMode ? 1 : 0.45)
+            .disabled(!desktopMode)
+        }
+    }
+
+    private var power: some View {
+        VStack(alignment: .leading, spacing: 12) {
+            card {
+                setting("Battery saver", saverNote) {
                     Segmented(value: $saver, options: [(.off, "Off"), (.auto, "Auto"), (.on, "On")])
                 }
-                Text(saverNote)
-                    .font(.system(size: 10.5)).foregroundStyle(.white.opacity(0.55))
-                    .fixedSize(horizontal: false, vertical: true)
             }
-
-            permissions
-
-            advanced
         }
-        .padding(14)
     }
 
     /// Under Lyrics → Translate: what it does, or which of this song's languages aren't translated.
     @ViewBuilder private var translateNote: some View {
         let language = Locale.current.localizedString(forLanguageCode: Locale.current.language.languageCode?.identifier ?? "en") ?? "your language"
         if lyrics.translationNotes.isEmpty {
-            note("Songs in other languages get a \(language) line under each lyric, even songs that mix languages. Translated on your Mac by macOS; nothing is sent anywhere.")
+            note("Into \(language), even when a song switches language halfway through. It all happens on your Mac, so nothing is sent anywhere.")
         } else {
             VStack(alignment: .leading, spacing: 8) {
                 ForEach(lyrics.translationNotes) { n in
@@ -401,47 +641,57 @@ struct SettingsPanel: View {
     }
 
     private var saverNote: String {
-        let reduced = "smoother on battery: lower frame rates, a lighter halo"
         let now: String
         switch state.power {
         case .full: now = ""
-        case .reduced: now = " Now: reduced."
-        case .minimal: now = " Now: Low Power Mode, animations paused."
+        case .reduced: now = " Right now it's easing off."
+        case .minimal: now = " Right now Low Power Mode is on, so animations are paused."
         }
         switch saver {
-        case .off: return "Full animation always."
-        case .auto: return "On battery: \(reduced). Low Power Mode: animations pause.\(now)"
-        case .on: return "Always \(reduced.replacingOccurrences(of: "smoother on battery: ", with: "")). Low Power Mode: animations pause.\(now)"
+        case .off: return "Everything runs at full speed, all the time.\(now)"
+        case .auto: return "On battery, things ease off a little with lower frame rates and a lighter halo. In Low Power Mode, animations take a break.\(now)"
+        case .on: return "Always runs a little lighter, with lower frame rates and a lighter halo. In Low Power Mode, animations take a break.\(now)"
         }
     }
 
     /// Permission health check: most "it doesn't work" reports are a permission that's off.
     private var permissions: some View {
-        group("Permissions", icon: "checkmark.shield") {
-            permRow("Spotify", perms.spotify, section: "Privacy_Automation")
-            permRow("Music", perms.music, section: "Privacy_Automation")
-            HStack(spacing: 8) {
-                dot(audioGranted ? .green : .gray)
-                Text("Audio").font(.system(size: 12, weight: .medium)).foregroundStyle(.white.opacity(0.85))
-                    .frame(width: Self.labelWidth - 16, alignment: .leading)
-                Text(audioGranted ? "Working" : "Not confirmed yet")
-                    .font(.system(size: 11)).foregroundStyle(.white.opacity(0.6))
-                Spacer()
-                if !audioGranted { fixButton("Privacy_ScreenCapture") }
+        VStack(alignment: .leading, spacing: 12) {
+            card {
+                permRow("Spotify", perms.spotify, detail: "Lets the app see what's playing and control it for you.", section: "Privacy_Automation")
+                divider
+                permRow("Music", perms.music, detail: "Same again, but for Apple Music.", section: "Privacy_Automation")
+                divider
+                HStack(alignment: .top, spacing: 10) {
+                    dot(audioGranted ? .green : .gray).padding(.top, 4)
+                    VStack(alignment: .leading, spacing: 3) {
+                        HStack {
+                            Text("Audio").font(.system(size: 12.5, weight: .semibold)).foregroundStyle(.white.opacity(0.92))
+                            Spacer()
+                            Text(audioGranted ? "Working" : "Not confirmed yet")
+                                .font(.system(size: 11)).foregroundStyle(.white.opacity(0.6))
+                            if !audioGranted { fixButton("Privacy_ScreenCapture") }
+                        }
+                        note(audioGranted ? "Powers the visuals. Only your music app is listened to, and nothing is ever recorded."
+                             : "This shows as working once a song plays and sound comes through. If the visuals stay still, switch on \(Brand.name) in Privacy & Security → Screen & System Audio Recording → System Audio Recording Only.")
+                    }
+                }
             }
-            note(audioGranted ? "Only the music app is listened to; nothing is recorded."
-                 : "Audio shows as working once music plays and sound arrives. If the visuals stay still, turn on \(Brand.name) in Privacy & Security → Screen & System Audio Recording → System Audio Recording Only.")
         }
     }
 
-    private func permRow(_ app: String, _ st: AutomationState, section: String) -> some View {
-        HStack(spacing: 8) {
-            dot(st == .allowed ? .green : st == .denied ? .red : .gray)
-            Text(app).font(.system(size: 12, weight: .medium)).foregroundStyle(.white.opacity(0.85))
-                .frame(width: Self.labelWidth - 16, alignment: .leading)
-            Text(st.label).font(.system(size: 11)).foregroundStyle(.white.opacity(0.6))
-            Spacer()
-            if st == .denied { fixButton(section) }
+    private func permRow(_ app: String, _ st: AutomationState, detail: String, section: String) -> some View {
+        HStack(alignment: .top, spacing: 10) {
+            dot(st == .allowed ? .green : st == .denied ? .red : .gray).padding(.top, 4)
+            VStack(alignment: .leading, spacing: 3) {
+                HStack {
+                    Text(app).font(.system(size: 12.5, weight: .semibold)).foregroundStyle(.white.opacity(0.92))
+                    Spacer()
+                    Text(st.label).font(.system(size: 11)).foregroundStyle(.white.opacity(0.6))
+                    if st == .denied { fixButton(section) }
+                }
+                note(detail)
+            }
         }
         .accessibilityElement(children: .combine)
     }
@@ -459,69 +709,151 @@ struct SettingsPanel: View {
 
     private func note(_ s: String) -> some View {
         Text(s)
-            .font(.system(size: 10.5)).foregroundStyle(.white.opacity(0.55))
+            .font(.system(size: 10.5)).foregroundStyle(colors.muted)
             .fixedSize(horizontal: false, vertical: true)
+            .frame(maxWidth: .infinity, alignment: .leading)
+    }
+
+    /// On a page whose feature is switched off: say so, with a button to turn it on.
+    private func offNote(_ text: String, turnOn: @escaping () -> Void) -> some View {
+        HStack {
+            Text(text).font(.system(size: 11.5, weight: .medium)).foregroundStyle(.white.opacity(0.75))
+            Spacer()
+            Button("Turn On") { withAnimation(morph) { turnOn() } }
+                .buttonStyle(.plain).font(.system(size: 11, weight: .semibold))
+                .foregroundStyle(.white)
+                .padding(.horizontal, 10).padding(.vertical, 4)
+                .background(Capsule().fill(.white.opacity(0.2)))
+        }
     }
 
     // MARK: Building blocks
 
-    private func header(_ title: String, icon: String) -> some View {
-        HStack(spacing: 6) {
-            Image(systemName: icon).font(.system(size: 10, weight: .semibold))
-            Text(title.uppercased()).font(.system(size: 10.5, weight: .semibold)).tracking(0.6)
-        }
-        .foregroundStyle(.white.opacity(0.5))
-    }
-
-    private func group<C: View>(_ title: String, icon: String, @ViewBuilder _ rows: () -> C) -> some View {
-        VStack(alignment: .leading, spacing: 7) {
-            header(title, icon: icon)
-            VStack(alignment: .leading, spacing: 6) { rows() }
-        }
-    }
-
-    private func row<C: View>(_ label: String, @ViewBuilder _ control: () -> C) -> some View {
-        HStack(spacing: 10) {
-            Text(label)
-                .font(.system(size: 12, weight: .medium))
-                .foregroundStyle(.white.opacity(0.85))
-                .frame(width: Self.labelWidth, alignment: .leading)
-            control()
-        }
-    }
-
-    /// Collapsed by default; when opened, the panel grows downward to show which sounds
-    /// (bass / mids / treble) the pulse and halo follow.
-    private var advanced: some View {
-        VStack(alignment: .leading, spacing: 10) {
-            Rectangle().fill(.white.opacity(0.1)).frame(height: 1)
-            Button {
-                withAnimation(morph) { advancedOpen.toggle() }
-            } label: {
-                HStack {
-                    header("Advanced", icon: "slider.horizontal.3")
-                    Spacer()
-                    Image(systemName: "chevron.right")
-                        .font(.system(size: 10, weight: .bold))
-                        .foregroundStyle(.white.opacity(0.5))
-                        .rotationEffect(.degrees(advancedOpen ? 90 : 0))
+    /// A group of settings on a soft card.
+    private func card<C: View>(@ViewBuilder _ rows: () -> C) -> some View {
+        VStack(alignment: .leading, spacing: 10) { rows() }
+            .padding(12)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .background(RoundedRectangle(cornerRadius: 14, style: .continuous).fill(colors.card))
+            .overlay {
+                if let border = colors.cardBorder {
+                    RoundedRectangle(cornerRadius: 14, style: .continuous).stroke(border, lineWidth: 0.75)
                 }
-                .contentShape(Rectangle())
             }
-            .buttonStyle(PressScale(amount: 0.97))
+    }
 
-            if advancedOpen {
-                VStack(alignment: .leading, spacing: 12) {
-                    if bgStyle == .pulse { BandSliders(title: "Pulse follows", prefix: "bg") }
-                    if bars == .halo { BandSliders(title: "Halo follows", prefix: "halo") }
-                    if bgStyle != .pulse && bars != .halo {
-                        Text("Turn on Beat pulse or the Halo to choose which sounds they follow.")
-                            .font(.system(size: 10.5)).foregroundStyle(.white.opacity(0.55))
+    private var divider: some View {
+        Rectangle().fill(.white.opacity(0.08)).frame(height: 1)
+    }
+
+    /// One setting: its name and control on a line, a short description underneath.
+    private func setting<C: View>(_ label: String, _ detail: String, @ViewBuilder _ control: () -> C) -> some View {
+        VStack(alignment: .leading, spacing: 5) {
+            HStack(spacing: 12) {
+                Text(label)
+                    .font(.system(size: 12.5, weight: .semibold))
+                    .foregroundStyle(.white.opacity(0.92))
+                    .fixedSize()
+                Spacer(minLength: 8)
+                control()
+                    .frame(maxWidth: 210)
+            }
+            note(detail)
+        }
+    }
+}
+
+/// One page in the settings sidebar.
+private struct SidebarItem: View {
+    let page: SettingsPage
+    let selected: Bool
+    let warning: Bool
+    let colors: ThemeColors
+    let action: () -> Void
+    @Local private var hover = false
+
+    var body: some View {
+        // Neon rings: coloured icon tiles, a soft highlight. Other themes: the accent fills the row.
+        let filled = selected && colors.themed && !colors.tiles
+        Button(action: action) {
+            HStack(spacing: 9) {
+                Image(systemName: page.icon)
+                    .font(.system(size: colors.tiles ? 10.5 : 12, weight: .semibold))
+                    .foregroundStyle(colors.tiles ? .white : filled ? colors.onAccent : .white.opacity(selected ? 1 : 0.72))
+                    .frame(width: 18, height: 18)
+                    .background {
+                        if colors.tiles {
+                            RoundedRectangle(cornerRadius: 5, style: .continuous).fill(ThemeColors.tile(page))
+                        }
                     }
-                }
-                .transition(.opacity.combined(with: .move(edge: .top)))
+                Text(page.title)
+                    .font(.system(size: 12.5, weight: selected ? .semibold : .medium))
+                    .foregroundStyle(filled ? colors.onAccent : .white.opacity(selected ? 1 : 0.72))
+                Spacer(minLength: 0)
+                if warning { Circle().fill(.orange).frame(width: 6, height: 6) }
             }
+            .padding(.horizontal, 10)
+            .padding(.vertical, 7)
+            .background(RoundedRectangle(cornerRadius: 9, style: .continuous)
+                .fill(filled ? colors.accent : .white.opacity(selected ? 0.16 : hover ? 0.07 : 0)))
+            .contentShape(Rectangle())
         }
+        .buttonStyle(PressScale(amount: 0.97))
+        .onHover { hover = $0 }
+        .animation(.easeOut(duration: 0.15), value: hover)
+    }
+}
+
+/// A theme to pick on the Customise page: a little preview of its colours and its name.
+private struct ThemeTile: View {
+    let theme: AppTheme
+    let selected: Bool
+    let palette: [PaletteColor]
+    let action: () -> Void
+
+    var body: some View {
+        let c = theme.colors(palette: palette)
+        Button(action: action) {
+            VStack(alignment: .leading, spacing: 6) {
+                // Mini panel: sidebar strip, a card, the accent as a chosen pill.
+                HStack(spacing: 0) {
+                    Rectangle().fill(c.sidebar ?? .white.opacity(0.04)).frame(width: 22)
+                        .overlay(alignment: .top) {
+                            VStack(spacing: 3) {
+                                ForEach(0..<3, id: \.self) { i in
+                                    RoundedRectangle(cornerRadius: 2)
+                                        .fill(c.tiles ? ThemeColors.tile([SettingsPage.general, .appearance, .visualizer][i])
+                                              : i == 0 ? c.accent : .white.opacity(0.25))
+                                        .frame(width: 12, height: 5)
+                                }
+                            }
+                            .padding(.top, 6)
+                        }
+                    VStack(alignment: .leading, spacing: 4) {
+                        RoundedRectangle(cornerRadius: 2).fill(.white.opacity(0.85)).frame(width: 30, height: 5)
+                        RoundedRectangle(cornerRadius: 5)
+                            .fill(c.card)
+                            .frame(height: 20)
+                            .overlay(alignment: .trailing) {
+                                Capsule().fill(c.accent).frame(width: 22, height: 9).padding(.trailing, 5)
+                            }
+                    }
+                    .padding(6)
+                }
+                .frame(height: 44)
+                .background(c.wash ?? .white.opacity(0.08))
+                .clipShape(.rect(cornerRadius: 8))
+                Text(theme.title)
+                    .font(.system(size: 11.5, weight: .semibold, design: c.serif ? .serif : .default))
+                    .foregroundStyle(.white.opacity(selected ? 1 : 0.8))
+            }
+            .padding(6)
+            .background(RoundedRectangle(cornerRadius: 11, style: .continuous).fill(.white.opacity(selected ? 0.12 : 0.03)))
+            .overlay(RoundedRectangle(cornerRadius: 11, style: .continuous)
+                .stroke(selected ? (c.themed ? c.accent : .white.opacity(0.6)) : .white.opacity(0.08), lineWidth: selected ? 1.5 : 0.75))
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(PressScale(amount: 0.96))
     }
 }
 
@@ -569,6 +901,7 @@ struct Segmented<T: Hashable>: View {
 
 /// Full-width capsule choice: one segment of `Segmented`, or one of the `ToggleChips`.
 private struct Pill: View {
+    @Environment(\.themeColors) private var colors
     let label: String
     let on: Bool
     let textSize: CGFloat, offText: Double, offFill: Double, press: CGFloat
@@ -581,11 +914,11 @@ private struct Pill: View {
         } label: {
             Text(label)
                 .font(.system(size: textSize, weight: on ? .semibold : .medium))
-                .foregroundStyle(.white.opacity(on ? 1 : offText))
+                .foregroundStyle(on ? colors.onAccent : .white.opacity(offText))
                 .lineLimit(1)
                 .frame(maxWidth: .infinity)
                 .padding(.vertical, 5)
-                .background(Capsule().fill(.white.opacity(on ? 0.24 : offFill)))
+                .background(Capsule().fill(on ? colors.accent : .white.opacity(offFill)))
                 .contentShape(Capsule())
         }
         .buttonStyle(PressScale(amount: press))
@@ -594,6 +927,7 @@ private struct Pill: View {
 
 /// Small icon + label toggle (the Auto and Sync buttons).
 struct ChipButton: View {
+    @Environment(\.themeColors) private var colors
     let icon: String
     let label: String
     let on: Bool
@@ -610,10 +944,10 @@ struct ChipButton: View {
                 Image(systemName: icon).font(.system(size: 9.5, weight: .bold))
                 Text(label).font(.system(size: textSize, weight: .semibold))
             }
-            .foregroundStyle(.white.opacity(on ? 1 : 0.7))
+            .foregroundStyle(on ? colors.onAccent : .white.opacity(0.7))
             .padding(.horizontal, padding.h)
             .padding(.vertical, padding.v)
-            .background(Capsule().fill(.white.opacity(on ? 0.26 : 0.08)))
+            .background(Capsule().fill(on ? colors.accent : .white.opacity(0.08)))
             .contentShape(Capsule())
         }
         .buttonStyle(PressScale(amount: 0.9))
@@ -688,7 +1022,7 @@ struct BandSliders: View {
             row("Mids", value: auto ? Double(readout.mix.mids) : mids, key: "Mids") { mids = $0 }
             row("Treble", value: auto ? Double(readout.mix.treble) : treble, key: "Treble") { treble = $0 }
             if !auto && bass + mids + treble < 0.01 {
-                Text("Turn one up to make it react.")
+                Text("Turn at least one up so it has something to react to.")
                     .font(.system(size: 10.5)).foregroundStyle(.white.opacity(0.55))
                     .frame(maxWidth: .infinity, alignment: .leading)
             }
