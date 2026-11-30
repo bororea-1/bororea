@@ -22,6 +22,7 @@ Both requests use an ephemeral session with no disk cache, no cookies and no sto
 - **What's playing:** read from Spotify or Music with AppleScript (macOS asks your permission for each app). It stays on your Mac.
 - **Settings:** stored in the app's preferences (`~/Library/Preferences/com.bororea.halo.plist`). If you use icon tint, your original tint is saved there too, so it can be put back.
 - **Open at Login:** if you choose it, a small launch file at `~/Library/LaunchAgents/com.bororea.halo.plist`.
+- **Lyric translation** (Settings → Lyrics → Translate, off by default): done on your Mac by macOS's built-in translation. The lyrics are never sent anywhere by this app. If a language isn't on your Mac yet, macOS itself offers to download it from Apple.
 - **Logs:** public builds log only technical events (for example "audio tap rebuilt"), never song names or lyrics. Song details are only logged by developer builds with debug flags.
 
 ## Permissions

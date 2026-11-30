@@ -1,6 +1,8 @@
 import Foundation
 import SwiftUI
 import Combine
+import NaturalLanguage
+import Translation
 
 struct LyricLine: Identifiable, Equatable {
     let id: Int
@@ -15,6 +17,10 @@ final class LyricsModel: ObservableObject {
     @Published private(set) var status: Status = .idle
     @Published private(set) var lines: [LyricLine] = []
     @Published private(set) var current: Int = -1
+    /// Line id → its translation into the Mac's language (Settings → Lyrics → Translate).
+    @Published private(set) var translations: [Int: String] = [:]
+    /// Why the current song isn't translated (shown in Settings), or nil.
+    @Published private(set) var translationNote: TranslationNote?
 
     /// The current song's lyrics only, in memory (never on disk, never logged). Replaced as
     /// soon as the song changes. Only definite answers are kept, so network trouble is retried.
@@ -24,6 +30,11 @@ final class LyricsModel: ObservableObject {
     /// Settings → Lyrics → Show. Off by default: while it's off, nothing is sent to LRCLIB.
     static var enabled: Bool { LaunchOptions.demo || UserDefaults.standard.bool(forKey: "lyricsEnabled") }
     private var wasEnabled = LyricsModel.enabled
+    /// Settings → Lyrics → Translate. Off by default. Translation runs on this Mac.
+    static var translateEnabled: Bool { UserDefaults.standard.bool(forKey: "lyricsTranslate") }
+    private var wasTranslating = LyricsModel.translateEnabled
+    private var translateTask: Task<Void, Never>?
+    private var translatedKey: String?
     private var retries = 0
     private var sub: AnyCancellable?
     private var timer: Timer?
@@ -44,9 +55,15 @@ final class LyricsModel: ObservableObject {
         self.player = player
         // Turning lyrics on or off takes effect straight away for the current song.
         enabledSub = NotificationCenter.default.addObserver(forName: UserDefaults.didChangeNotification, object: nil, queue: .main) { [weak self] _ in
-            guard let self, Self.enabled != self.wasEnabled else { return }
-            self.wasEnabled = Self.enabled
-            self.load(self.player?.track)
+            guard let self else { return }
+            if Self.enabled != self.wasEnabled {
+                self.wasEnabled = Self.enabled
+                self.load(self.player?.track)
+            }
+            if Self.translateEnabled != self.wasTranslating {
+                self.wasTranslating = Self.translateEnabled
+                self.translate()
+            }
         }
     }
 
@@ -106,11 +123,19 @@ final class LyricsModel: ObservableObject {
         current = -1
         retries = 0
         guard let track, Self.enabled else { cached = nil; status = .idle; lines = []; return }
-        if LaunchOptions.demo { status = .synced; lines = DemoLyrics.lines; schedule(after: 0); return }
-        if let c = cached, c.id == track.id { status = c.status; lines = c.lines; schedule(after: 0); return }
+        if LaunchOptions.demo {
+            status = .synced
+            lines = DemoLyrics.lines
+            // Debug (-debugLRC <file>): the demo track uses these synced lyrics instead.
+            if devTools, let f = UserDefaults.standard.string(forKey: "debugLRC"),
+               let text = try? String(contentsOfFile: f, encoding: .utf8) { lines = LyricsFetcher.parseLRC(text) }
+            schedule(after: 0); translate(); return
+        }
+        if let c = cached, c.id == track.id { status = c.status; lines = c.lines; schedule(after: 0); translate(); return }
         cached = nil                                 // a different song: forget the last one's lyrics
         status = .loading
         lines = []
+        translate()
         fetch(track)
     }
 
@@ -133,11 +158,88 @@ final class LyricsModel: ObservableObject {
                 }
             }
             self.schedule(after: 0)
+            self.translate()
             if retrying {
                 self.retries += 1
                 self.fetch(track, after: max(LyricsFetcher.waitBeforeRetry, Double(self.retries) * 30))
             }
         }
+    }
+}
+
+// MARK: - Translation
+
+struct TranslationNote: Equatable {
+    let source: Locale.Language
+    let needsDownload: Bool
+    let text: String
+}
+
+extension LyricsModel {
+    /// Translates the current song's lyrics into the Mac's language, all lines at once, so
+    /// each translation is ready before its line comes up. Kept in memory with the song only.
+    func translate() {
+        translateTask?.cancel()
+        let target = Locale.current.language
+        guard Self.translateEnabled, status == .synced || status == .plain, !lines.isEmpty,
+              let id = player?.track?.id ?? (LaunchOptions.demo ? "demo" : nil) else {
+            translations = [:]; translationNote = nil; translatedKey = nil
+            return
+        }
+        let key = id + "|" + target.minimalIdentifier
+        guard key != translatedKey else { return }
+        translations = [:]
+        translationNote = nil
+        let lines = self.lines
+        translateTask = Task { @MainActor [weak self] in
+            let result = await LyricsTranslator.translate(lines, to: target)
+            guard let self, !Task.isCancelled else { return }
+            withAnimation(.easeOut(duration: 0.4)) { self.translations = result.lines }
+            self.translationNote = result.note
+            self.translatedKey = result.note == nil ? key : nil       // a missing download: try again later
+        }
+    }
+
+    /// After a language download finishes.
+    func retranslate() { translatedKey = nil; translate() }
+}
+
+/// Apple's Translation framework, with languages downloaded to the Mac: the lyrics never
+/// leave it. The song's language is detected from its lyrics.
+enum LyricsTranslator {
+    struct Result { var lines: [Int: String] = [:]; var note: TranslationNote? }
+
+    static func translate(_ lines: [LyricLine], to target: Locale.Language) async -> Result {
+        let sung = lines.filter { !$0.text.trimmingCharacters(in: .whitespaces).isEmpty }
+        guard sung.count >= 2 else { return Result() }
+        let recognizer = NLLanguageRecognizer()
+        recognizer.processString(sung.map(\.text).joined(separator: "\n"))
+        guard let lang = recognizer.dominantLanguage,
+              (recognizer.languageHypotheses(withMaximum: 1)[lang] ?? 0) > 0.6 else { return Result() }
+        let source = Locale.Language(identifier: lang.rawValue)
+        guard source.languageCode != target.languageCode else { return Result() }   // already your language
+
+        let name = Locale.current.localizedString(forLanguageCode: lang.rawValue) ?? lang.rawValue
+        switch await LanguageAvailability().status(from: source, to: target) {
+        case .installed:
+            break
+        case .supported:
+            return Result(note: TranslationNote(source: source, needsDownload: true,
+                                                text: "This song is in \(name). Download \(name) to translate it (a one-off download from Apple)."))
+        default:
+            return Result(note: TranslationNote(source: source, needsDownload: false,
+                                                text: "This song is in \(name), which macOS can't translate yet."))
+        }
+        let session = TranslationSession(installedSource: source, target: target)
+        let requests = sung.map { TranslationSession.Request(sourceText: $0.text, clientIdentifier: String($0.id)) }
+        guard let responses = try? await session.translations(from: requests) else { return Result() }
+        var out: [Int: String] = [:]
+        for r in responses {
+            guard let id = r.clientIdentifier.flatMap(Int.init),
+                  r.targetText.caseInsensitiveCompare(r.sourceText) != .orderedSame else { continue }   // e.g. an English line in a Spanish song
+            out[id] = r.targetText
+        }
+        return Result(lines: out)
     }
 }
 

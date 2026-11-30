@@ -43,6 +43,7 @@ struct LyricsView: View {
                         Color.clear.frame(height: g.size.height * 0.35)
                         ForEach(lyrics.lines) { line in
                             LyricRow(line: line,
+                                     translation: lyrics.translations[line.id],
                                      end: line.id + 1 < lyrics.lines.count ? lyrics.lines[line.id + 1].time : line.time + 6,
                                      distance: synced ? line.id - lyrics.current : 99,
                                      synced: synced,
@@ -109,6 +110,8 @@ struct LyricsView: View {
 
 struct LyricRow: View {
     let line: LyricLine
+    /// Settings → Lyrics → Translate: shown smaller, under the line.
+    var translation: String? = nil
     /// When the next line starts.
     let end: Double
     let distance: Int
@@ -127,10 +130,18 @@ struct LyricRow: View {
             if line.text.isEmpty {
                 InstrumentalDots(active: active, size: fontSize)
             } else {
-                Group {
-                    if active { KaraokeText(text: line.text, start: line.time, end: end) } else { Text(line.text) }
+                VStack(alignment: .leading, spacing: fontSize * 0.18) {
+                    Group {
+                        if active { KaraokeText(text: line.text, start: line.time, end: end) } else { Text(line.text) }
+                    }
+                    .font(.system(size: fontSize, weight: .bold))
+                    if let translation {
+                        Text(translation)
+                            .font(.system(size: fontSize * 0.6, weight: .semibold))
+                            .opacity(0.62)
+                            .transition(.opacity.combined(with: .move(edge: .top)))
+                    }
                 }
-                .font(.system(size: fontSize, weight: .bold))
                 .multilineTextAlignment(.leading)
                 .fixedSize(horizontal: false, vertical: true)
             }

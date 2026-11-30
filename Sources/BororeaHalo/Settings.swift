@@ -1,4 +1,5 @@
 import SwiftUI
+import Translation
 
 // MARK: - Setting types (all saved with @AppStorage)
 
@@ -183,6 +184,9 @@ struct SettingsPanel: View {
     @AppStorage("batterySaver") private var saver: BatterySaver = .off
     @AppStorage("advancedOpen") private var advancedOpen = false
     @AppStorage("lyricsEnabled") private var lyricsEnabled = false
+    @AppStorage("lyricsTranslate") private var translate = false
+    @ObservedObject private var lyrics = LyricsModel.shared
+    @Local private var download: TranslationSession.Configuration?
     @AppStorage("lockOverlayDisabled") private var overlayDisabled = false
     @ObservedObject private var perms = PermissionStatus.shared
     @Local private var contentHeight: CGFloat = 0
@@ -305,6 +309,13 @@ struct SettingsPanel: View {
                 row("Fill speed") {
                     Segmented(value: $fill, options: [(.relaxed, "Relaxed"), (.normal, "Normal"), (.quick, "Quick")])
                 }
+                row("Translate") {
+                    Segmented(value: $translate, options: [(false, "Off"), (true, "On")])
+                }
+                if translate {
+                    translateNote
+                        .transition(.opacity.combined(with: .move(edge: .top)))
+                }
                 note("Lyrics from LRCLIB (lrclib.net). Lyrics belong to their respective owners.")
                 }
             }
@@ -358,6 +369,31 @@ struct SettingsPanel: View {
             advanced
         }
         .padding(14)
+    }
+
+    /// Under Lyrics → Translate: what it does, or why this song isn't translated.
+    @ViewBuilder private var translateNote: some View {
+        let language = Locale.current.localizedString(forLanguageCode: Locale.current.language.languageCode?.identifier ?? "en") ?? "your language"
+        if let n = lyrics.translationNote {
+            VStack(alignment: .leading, spacing: 6) {
+                note(n.text)
+                if n.needsDownload {
+                    Button("Download") {
+                        download = TranslationSession.Configuration(source: n.source, target: Locale.current.language)
+                    }
+                    .buttonStyle(.plain).font(.system(size: 11, weight: .semibold))
+                    .foregroundStyle(.white.opacity(0.85))
+                    .disabled(state.onLockScreen)
+                }
+            }
+            // Shows Apple's own download prompt; once the language is on the Mac, translate.
+            .translationTask(download) { session in
+                try? await session.prepareTranslation()
+                await MainActor.run { download = nil; lyrics.retranslate() }
+            }
+        } else {
+            note("Songs in other languages get a \(language) line under each lyric. Translated on your Mac by macOS; nothing is sent anywhere.")
+        }
     }
 
     private var saverNote: String {
