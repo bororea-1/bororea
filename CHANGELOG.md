@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 1.4.0
 
 - Settings → Customise: four themes (Glass, Album glow, Neon rings, Night club), a Glass effect switch for solid panels instead of glass, and an option to give the lock screen widget and round buttons the same colours. Settings descriptions rewritten to be friendlier.
 - New Settings layout: a sidebar of pages (General, Appearance, Visualizer, Lyrics, Lock Screen, Wallpaper, Power, Permissions), with a short description under every setting. The Advanced section is gone: the sound-mix sliders now sit with the pulse and halo they control.

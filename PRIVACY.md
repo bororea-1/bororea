@@ -6,7 +6,7 @@
 
 | When | Sent to | What is sent | Code |
 |---|---|---|---|
-| Only if **Settings → Lyrics → Show** is on (it's off by default) | [LRCLIB](https://lrclib.net), a free community lyrics database | The song's title, artist, album and length, and the app name and version (`Bororea Halo v1.3.0 (…/issues)`) | `Sources/BororeaHalo/Lyrics.swift`, `lrclib(_:)` (search for `PRIVACY: network call 1`) |
+| Only if **Settings → Lyrics → Show** is on (it's off by default) | [LRCLIB](https://lrclib.net), a free community lyrics database | The song's title, artist, album and length, and the app name and version (`Bororea Halo v1.4.0 (…/issues)`) | `Sources/BororeaHalo/Lyrics.swift`, `lrclib(_:)` (search for `PRIVACY: network call 1`) |
 | When a Spotify song starts | Spotify's image server, at the cover-art address the Spotify app itself provides | Nothing about you: it's a plain download of the album cover | `Sources/BororeaHalo/Player.swift`, `loadArtwork(for:)` (`PRIVACY: network call 2`) |
 
 Like every internet request, these also carry your IP address. The app sends no account details, identifiers or listening history. LRCLIB and Spotify have their own privacy policies; the app doesn't control what they log. Apple Music cover art comes from the Music app on your Mac, not the internet.
