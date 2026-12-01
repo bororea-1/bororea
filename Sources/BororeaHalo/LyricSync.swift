@@ -120,6 +120,9 @@ final class LyricSyncSession: ObservableObject {
     }
 
     /// Sends your timing to LRCLIB so everyone gets it. Only when you press Share.
+    /// Debug (--show-thanks): pretend sharing just worked, to see the thank-you card.
+    func debugShared() { if devTools { marks = lines.map { _ in 0 }; phase = .shared } }
+
     func share() {
         guard let track, marks.count == lines.count, phase != .sharing, phase != .shared else { return }
         phase = .sharing
@@ -210,6 +213,9 @@ final class LyricSyncWindow {
 
     func show() {
         LyricSyncSession.shared.prepare()
+        if devFlag("--show-thanks") {
+            DispatchQueue.main.asyncAfter(deadline: .now() + 1) { LyricSyncSession.shared.debugShared() }
+        }
         if window == nil {
             let w = NSWindow(contentRect: NSRect(x: 0, y: 0, width: 460, height: 560),
                              styleMask: [.titled, .closable, .fullSizeContentView], backing: .buffered, defer: false)
@@ -231,6 +237,7 @@ struct LyricSyncView: View {
     @ObservedObject private var player = Player.shared
     @ObservedObject private var lyrics = LyricsModel.shared
     @FocusState private var focused: Bool
+    @Local private var thanks = false
 
     var body: some View {
         VStack(alignment: .leading, spacing: 14) {
@@ -246,6 +253,15 @@ struct LyricSyncView: View {
         }
         .padding(.horizontal, 22).padding(.bottom, 20).padding(.top, 34)
         .frame(width: 460, height: 560, alignment: .topLeading)
+        .overlay {
+            if thanks {
+                ThankYouCard { withAnimation(.easeOut(duration: 0.25)) { thanks = false } }
+                    .transition(.opacity.combined(with: .scale(scale: 0.9)))
+            }
+        }
+        .onChange(of: session.phase) { _, p in
+            if p == .shared { withAnimation(.spring(response: 0.45, dampingFraction: 0.75)) { thanks = true } }
+        }
         .background(Color(white: 0.11))
         .foregroundStyle(.white)
         .focusable()
@@ -527,5 +543,79 @@ private struct SyncInviteView: View {
         .frame(width: 330)
         .appGlass(.rect(cornerRadius: 18), role: .settings)
         .padding(8)
+    }
+}
+
+
+// MARK: - Thank-you card (after sharing with LRCLIB)
+
+private struct ThankYouCard: View {
+    let done: () -> Void
+
+    var body: some View {
+        ZStack {
+            Color.black.opacity(0.55).ignoresSafeArea()
+            Confetti()
+            VStack(spacing: 12) {
+                Image(systemName: "party.popper.fill")
+                    .font(.system(size: 40))
+                    .foregroundStyle(.yellow, .pink)
+                    .symbolEffect(.bounce, options: .repeat(2))
+                Text("You legend!")
+                    .font(.system(size: 22, weight: .heavy))
+                Text("You've just made \(Brand.name), and every other app that uses LRCLIB, a little bit better.")
+                    .font(.system(size: 13, weight: .medium))
+                    .multilineTextAlignment(.center)
+                    .fixedSize(horizontal: false, vertical: true)
+                Text("Next time anyone, anywhere plays this song, the lyrics will follow along. That's down to you.")
+                    .font(.system(size: 12)).foregroundStyle(.white.opacity(0.7))
+                    .multilineTextAlignment(.center)
+                    .fixedSize(horizontal: false, vertical: true)
+                Button("Nice one", action: done)
+                    .buttonStyle(.borderedProminent).controlSize(.large)
+                    .padding(.top, 4)
+            }
+            .padding(24)
+            .frame(width: 340)
+            .background(RoundedRectangle(cornerRadius: 22).fill(Color(white: 0.14)))
+            .overlay(RoundedRectangle(cornerRadius: 22).stroke(.white.opacity(0.12)))
+        }
+        .foregroundStyle(.white)
+    }
+}
+
+/// A burst of confetti that falls for a few seconds, then stops (no endless animation).
+private struct Confetti: View {
+    private struct Piece {
+        let x: Double, vx: Double, vy: Double, spin: Double, size: Double, color: Color, round: Bool
+    }
+    private static let colors: [Color] = [.pink, .yellow, .orange, .mint, .cyan, .purple, .red, .green]
+    @Local private var pieces: [Piece] = (0..<140).map { _ in
+        Piece(x: .random(in: 0.3...0.7), vx: .random(in: -0.55...0.55), vy: .random(in: -1.25 ... -0.55),
+              spin: .random(in: -9...9), size: .random(in: 5...10),
+              color: Confetti.colors.randomElement()!, round: .random(in: 0...1) < 0.3)
+    }
+    @Local private var start = Date()
+
+    var body: some View {
+        TimelineView(.animation(paused: Date().timeIntervalSince(start) > 4.5)) { ctx in
+            Canvas { g, size in
+                let t = ctx.date.timeIntervalSince(start)
+                guard t < 4.5 else { return }
+                for p in pieces {
+                    // Thrown up and out from the middle, then gravity and a little air drag.
+                    let x = (p.x + p.vx * t * 0.55) * size.width
+                    let y = size.height * (0.55 + p.vy * t + 0.55 * t * t)
+                    guard y < size.height + 20 else { continue }
+                    var piece = g
+                    piece.opacity = min(1, max(0, 4.5 - t))
+                    piece.translateBy(x: x, y: y)
+                    piece.rotate(by: .radians(p.spin * t))
+                    let rect = CGRect(x: -p.size / 2, y: -p.size / 4, width: p.size, height: p.size / (p.round ? 1 : 2))
+                    piece.fill(p.round ? Path(ellipseIn: rect) : Path(rect), with: .color(p.color))
+                }
+            }
+        }
+        .allowsHitTesting(false)
     }
 }

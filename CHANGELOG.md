@@ -3,6 +3,7 @@
 ## Unreleased
 
 - Sync Lyrics: for songs whose lyrics aren't timed, time them yourself in one listen by pressing Space as each line starts (Settings → Lyrics, or the menu bar's right-click menu). Saved on your Mac. You can then share your timing with LRCLIB so everyone gets it; nothing is sent unless you press Share.
+- After you share timing with LRCLIB, a thank-you card (with confetti) lets you know you've made this and every LRCLIB app a bit better.
 - When a song's lyrics aren't timed, a small note slides down from the menu bar inviting you to time them (once per song, never on the lock screen, with a "Never remind me again" option and a Reminders switch in Settings → Lyrics).
 - Lyrics: when a song's only match has no timing, the app also looks for a timed copy filed under another spelling of the artist's name, and uses it only if the title, length and album or words match.
 
