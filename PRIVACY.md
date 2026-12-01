@@ -6,7 +6,7 @@
 
 | When | Sent to | What is sent | Code |
 |---|---|---|---|
-| Only if **Settings → Lyrics → Show** is on (it's off by default) | [LRCLIB](https://lrclib.net), a free community lyrics database | The song's title, artist, album and length, and the app name and version (`Bororea Halo v1.4.0 (…/issues)`) | `Sources/BororeaHalo/Lyrics.swift`, `lrclib(_:)` (search for `PRIVACY: network call 1`) |
+| Only if **Settings → Lyrics → Show** is on (it's off by default) | [LRCLIB](https://lrclib.net), a free community lyrics database | The song's title, artist, album and length, and the app name and version (`Bororea Halo v1.4.1 (…/issues)`) | `Sources/BororeaHalo/Lyrics.swift`, `lrclib(_:)` (search for `PRIVACY: network call 1`) |
 | Only when you press **Share with LRCLIB** in Sync Lyrics | LRCLIB | The song's title, artist, album and length, its lyrics and the timing you made, and the app name and version. Anonymous: no account | `Sources/BororeaHalo/LyricSync.swift`, `LRCLIBPublisher` (`PRIVACY: network call 3`) |
 | When a Spotify song starts | Spotify's image server, at the cover-art address the Spotify app itself provides | Nothing about you: it's a plain download of the album cover | `Sources/BororeaHalo/Player.swift`, `loadArtwork(for:)` (`PRIVACY: network call 2`) |
 

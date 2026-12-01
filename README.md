@@ -13,7 +13,7 @@ Bororea Halo is a free Mac app that turns your lock screen into a full-screen vi
 - **Lock screen.** While music plays, a small glass media widget sits on the real macOS lock screen, with play, pause, skip, shuffle and repeat. Lock with music playing and it opens full screen: big album art, a glass player, a clock and the album's colours.
 - **Halo visualiser.** Thin neon rings burst out from behind the album art, shaped live by the music and coloured from the cover. Auto mode tunes it to each song. Spectrum bars and a beat-pulse background are there too.
 - **Live wallpaper.** While music plays, the same view can sit on your desktop behind your windows and icons.
-- **Synced lyrics (optional, off by default).** Turn them on and each line fills in as it's sung. Click a line to jump to it. Songs in another language can show a translation under each line, done on your Mac.
+- **Synced lyrics (optional, off by default).** Turn them on and each line fills in as it's sung. Click a line to jump to it. Songs in another language can show a translation under each line, done on your Mac. If a song's lyrics aren't timed, you can time them yourself in one listen and share them with LRCLIB so everyone gets them.
 - **Make it yours.** Four themes (Glass, Album glow, Neon rings, Night club), glass or solid panels, and matching colours for the widget and buttons.
 - **Private.** No accounts, analytics, ads or tracking. Audio is never recorded. See [PRIVACY.md](PRIVACY.md).
 
