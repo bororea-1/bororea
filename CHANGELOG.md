@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- Lyrics: when a song's only match has no timing, the app also looks for a timed copy filed under another spelling of the artist's name, and uses it only if the title, length and album or words match.
+
 ## 1.4.0
 
 - Settings → Customise: four themes (Glass, Album glow, Neon rings, Night club), a Glass effect switch for solid panels instead of glass, and an option to give the lock screen widget and round buttons the same colours. Settings descriptions rewritten to be friendlier.

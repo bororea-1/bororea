@@ -299,6 +299,8 @@ enum LyricsFetcher {
     }
 
     private struct LRCResult: Decodable {
+        let trackName: String?
+        let albumName: String?
         let syncedLyrics: String?
         let plainLyrics: String?
         let duration: Double?
@@ -329,11 +331,46 @@ enum LyricsFetcher {
             }
             definite = definite && search.definite
         }
+        if best?.syncedLyrics == nil {
+            // Still untimed. The same song is sometimes filed under another spelling of the
+            // artist's name, with timing. Search by title alone, and only take a result that is
+            // clearly this song: same title, same length, and the same album or the same words.
+            var s = URLComponents(string: "https://lrclib.net/api/search")!
+            s.queryItems = [.init(name: "track_name", value: t.name)]
+            let search: Reply<[LRCResult]> = await get(s.url!)
+            let ours = best?.plainLyrics
+            if let match = search.value?.first(where: { r in
+                guard let synced = r.syncedLyrics, abs((r.duration ?? 0) - t.duration) < 3,
+                      Self.same(r.trackName, t.name) else { return false }
+                return Self.same(r.albumName, t.album) || ours.map { Self.wordsMatch($0, synced) } ?? false
+            }) {
+                best = match
+            }
+        }
         let synced = best?.syncedLyrics.map(parseLRC)
         let plain = best?.plainLyrics.map { txt in
             txt.components(separatedBy: .newlines).enumerated().map { LyricLine(id: $0.offset, time: -1, text: $0.element) }
         }
         return (synced, plain, definite)        // a failed search might have found synced lyrics
+    }
+
+    /// Same title or album, ignoring case and accents.
+    private static func same(_ a: String?, _ b: String) -> Bool {
+        guard let a else { return false }
+        let fold = { (s: String) in s.folding(options: [.caseInsensitive, .diacriticInsensitive], locale: nil)
+            .trimmingCharacters(in: .whitespacesAndNewlines) }
+        return !b.isEmpty && fold(a) == fold(b)
+    }
+
+    /// Whether untimed lyrics and timed lyrics are the same words (at least 80% shared).
+    private static func wordsMatch(_ plain: String, _ synced: String) -> Bool {
+        func words(_ s: String) -> Set<String> {
+            let noTimes = s.replacingOccurrences(of: #"\[[^\]]*\]"#, with: " ", options: .regularExpression)
+            return Set(noTimes.lowercased().components(separatedBy: CharacterSet.letters.inverted).filter { $0.count > 1 })
+        }
+        let a = words(plain), b = words(synced)
+        guard !a.isEmpty, !b.isEmpty else { return false }
+        return Double(a.intersection(b).count) / Double(min(a.count, b.count)) >= 0.8
     }
 
     /// A reply, and whether it's LRCLIB's real answer (found / not found) or a failure.
