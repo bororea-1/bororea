@@ -167,6 +167,14 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         if devFlag("--test-hang") {
             DispatchQueue.main.asyncAfter(deadline: .now() + 1) { sleep(15) } // watchdog should abort us
         }
+        if devFlag("--test-reload-timing") {
+            DispatchQueue.main.asyncAfter(deadline: .now() + 5) {
+                LyricSyncStore.hideForTest = false
+                NSLog("TESTRELOAD before: status=\(LyricsModel.shared.status) plain=\(LyricsModel.shared.plainText != nil)")
+                LyricsModel.shared.reloadTiming()
+                NSLog("TESTRELOAD after: status=\(LyricsModel.shared.status) mine=\(LyricsModel.shared.timedByYou)")
+            }
+        }
         if let lang = devValue("--prepare-translation") {
             // Debug: show macOS's download prompt for one translation language (e.g. "es"), then quit.
             let w = NSWindow(contentRect: NSRect(x: 0, y: 0, width: 420, height: 140), styleMask: [.titled], backing: .buffered, defer: false)

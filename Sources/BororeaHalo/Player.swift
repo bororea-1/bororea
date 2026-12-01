@@ -227,7 +227,7 @@ final class Player: ObservableObject {
         artworkTask = Task { [weak self] in
             var data: Data?
             if let url = t.artworkURL {
-                // PRIVACY: network call 2 of 2. Downloads the cover image from the URL Spotify
+                // PRIVACY: network call 2 of 3. Downloads the cover image from the URL Spotify
                 // itself gives (Spotify's image server). Sends nothing about you; kept in memory only.
                 data = try? await Net.session.data(from: url).0
             } else if t.source == .music {

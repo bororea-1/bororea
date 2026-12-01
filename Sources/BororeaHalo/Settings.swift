@@ -264,6 +264,7 @@ struct SettingsPanel: View {
     @AppStorage("batterySaver") private var saver: BatterySaver = .off
     @AppStorage("lyricsEnabled") private var lyricsEnabled = false
     @AppStorage("lyricsTranslate") private var translate = false
+    @AppStorage("syncReminders") private var syncReminders = true
     @ObservedObject private var lyrics = LyricsModel.shared
     @Local private var download: TranslationSession.Configuration?
     @AppStorage("lockOverlayDisabled") private var overlayDisabled = false
@@ -535,6 +536,29 @@ struct SettingsPanel: View {
             if !lyricsEnabled {
                 note("To find lyrics, the app sends the song's title, artist, album and length to LRCLIB, a free lyrics site run by the community. Nothing is sent while this is off.")
             } else {
+                if lyrics.timedByYou || lyrics.status == .plain {
+                    card {
+                        setting("Timing", lyrics.timedByYou
+                                ? "You timed this song yourself, so it follows along now."
+                                : "This song's lyrics aren't timed, so they won't follow along. You can time them yourself in one listen, and share it so everyone gets it.") {
+                            Button(lyrics.timedByYou ? "Redo…" : "Sync lyrics…") {
+                                NotificationCenter.default.post(name: .hideSettingsDropdown, object: nil)
+                                LyricSyncWindow.shared.show()
+                            }
+                            .buttonStyle(.plain).font(.system(size: 11.5, weight: .semibold))
+                            .foregroundStyle(colors.onAccent)
+                            .padding(.horizontal, 12).padding(.vertical, 5)
+                            .background(Capsule().fill(colors.accent))
+                            .disabled(state.onLockScreen)
+                        }
+                    }
+                    .transition(.opacity.combined(with: .move(edge: .top)))
+                }
+                card {
+                    setting("Reminders", "When a song's lyrics aren't timed, a small note pops up asking if you'd like to time them for everyone.") {
+                        Segmented(value: $syncReminders, options: [(false, "Off"), (true, "On")])
+                    }
+                }
                 card {
                     setting("Size", "Make them bigger if you're watching from across the room.") {
                         Segmented(value: $lyricsSize, options: [(.small, "Small"), (.medium, "Medium"), (.large, "Large")])

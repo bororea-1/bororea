@@ -39,12 +39,13 @@ Developer test runs (any launch flag in a dev build) don't migrate or change you
 
 ## Verify the privacy claims
 
-**1. Read the only network code.** There are exactly two network calls, both through `Net.session` (an ephemeral session with no cache, cookies or credentials, in `Sources/BororeaHalo/Housekeeping.swift`):
+**1. Read the only network code.** There are exactly three network calls, all through `Net.session` (an ephemeral session with no cache, cookies or credentials, in `Sources/BororeaHalo/Housekeeping.swift`):
 
 | Call | File | Search for |
 |---|---|---|
 | LRCLIB lyrics lookup (only when Settings → Lyrics → Show is on) | `Sources/BororeaHalo/Lyrics.swift` | `PRIVACY: network call 1` |
 | Spotify cover-art download | `Sources/BororeaHalo/Player.swift` | `PRIVACY: network call 2` |
+| Sharing lyric timing with LRCLIB (only when you press Share in Sync Lyrics) | `Sources/BororeaHalo/LyricSync.swift` | `PRIVACY: network call 3` |
 
 Check there are no others:
 

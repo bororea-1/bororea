@@ -8,6 +8,7 @@ final class MenuBarController: NSObject {
     private let item = NSStatusBar.system.statusItem(withLength: NSStatusItem.squareLength)
     private let menu = NSMenu()
     private let panel = SettingsDropdown()
+    private var invite: SyncInvite?
 
     init(state: AppState, player: Player) {
         super.init()
@@ -19,6 +20,10 @@ final class MenuBarController: NSObject {
             button.sendAction(on: [.leftMouseUp, .rightMouseUp])
         }
         panel.install(state: state, player: player)
+        NotificationCenter.default.addObserver(forName: .hideSettingsDropdown, object: nil, queue: .main) { [weak self] _ in
+            self?.panel.hide()
+        }
+        invite = SyncInvite { [weak self] in self?.item.button?.window?.frame }
 
         func entry(_ title: String, _ action: Selector, _ key: String = "") -> NSMenuItem {
             let i = NSMenuItem(title: title, action: action, keyEquivalent: key)
@@ -29,6 +34,7 @@ final class MenuBarController: NSObject {
             entry("About \(Brand.name)", #selector(about)),
             .separator(),
             entry("Settings…", #selector(showSettings), ","),
+            entry("Sync Lyrics…", #selector(syncLyrics)),
             entry("Open at Login", #selector(toggleLogin(_:))),
             entry("Restore My Icon Tint", #selector(restoreTint)),
             entry("Disable Lock Screen Overlay", #selector(toggleOverlay)),
@@ -74,6 +80,8 @@ final class MenuBarController: NSObject {
             panel.hide()
             menu.item(withTitle: "Open at Login")?.state = LoginItem.isEnabled ? .on : .off
             menu.item(withTitle: "Disable Lock Screen Overlay")?.state = LockOverlay.userDisabled ? .on : .off
+            // Only offered while the song playing has lyrics to time.
+            menu.item(withTitle: "Sync Lyrics…")?.isHidden = !LyricSyncSession.shared.canSync
             // Only offered while the app is (or was) tinting your icons.
             menu.item(withTitle: "Restore My Icon Tint")?.isHidden = !(IconTinter.enabled || IconTinter.shared.hasBackup)
             item.menu = menu                                   // show the menu just this once
@@ -90,6 +98,8 @@ final class MenuBarController: NSObject {
         guard let icon = item.button?.window?.frame, let screen = item.button?.window?.screen ?? NSScreen.main else { return }
         panel.show(under: icon, on: screen)
     }
+
+    @objc private func syncLyrics() { panel.hide(); LyricSyncWindow.shared.show() }
 
     @objc private func toggleLogin(_ sender: NSMenuItem) { LoginItem.setEnabled(!LoginItem.isEnabled) }
 

@@ -17,6 +17,10 @@ final class LyricsModel: ObservableObject {
     @Published private(set) var status: Status = .idle
     @Published private(set) var lines: [LyricLine] = []
     @Published private(set) var current: Int = -1
+    /// The current song's untimed lyrics as LRCLIB sent them (memory only), for Sync Lyrics.
+    @Published private(set) var plainText: String?
+    /// The lines are timed by you (Sync Lyrics), not by LRCLIB.
+    @Published private(set) var timedByYou = false
     /// Line id → its translation into the Mac's language (Settings → Lyrics → Translate).
     @Published private(set) var translations: [Int: String] = [:]
     /// Languages in the current song that aren't translated, and why (shown in Settings).
@@ -24,7 +28,7 @@ final class LyricsModel: ObservableObject {
 
     /// The current song's lyrics only, in memory (never on disk, never logged). Replaced as
     /// soon as the song changes. Only definite answers are kept, so network trouble is retried.
-    private var cached: (id: String, status: Status, lines: [LyricLine])?
+    private var cached: (id: String, status: Status, lines: [LyricLine], plain: String?)?
     private var enabledSub: NSObjectProtocol?
 
     /// Settings → Lyrics → Show. Off by default: while it's off, nothing is sent to LRCLIB.
@@ -35,6 +39,7 @@ final class LyricsModel: ObservableObject {
     private var wasTranslating = LyricsModel.translateEnabled
     private var translateTask: Task<Void, Never>?
     private var translatedKey: String?
+    private var lastTimingCheck = Date.distantPast
     private var retries = 0
     private var sub: AnyCancellable?
     private var timer: Timer?
@@ -92,6 +97,14 @@ final class LyricsModel: ObservableObject {
 
     private func wake() {
         guard let player else { return }
+        // Safety net: untimed lyrics you've timed yourself switch over within a couple of seconds,
+        // even if the switch when you finished syncing was missed.
+        if status == .plain, plainText != nil, Date().timeIntervalSince(lastTimingCheck) > 2 {
+            lastTimingCheck = Date()
+            if let track = player.track, let plain = plainText, LyricSyncStore.times(for: track, plain: plain) != nil {
+                reloadTiming(); return
+            }
+        }
         // Debug (-debugLineEvery 1.5): step a line at a fixed pace, for repeatable measurements.
         let step = devTools ? UserDefaults.standard.double(forKey: "debugLineEvery") : 0
         if step > 0, status == .synced, !lines.isEmpty {
@@ -131,12 +144,43 @@ final class LyricsModel: ObservableObject {
                let text = try? String(contentsOfFile: f, encoding: .utf8) { lines = LyricsFetcher.parseLRC(text) }
             schedule(after: 0); translate(); return
         }
-        if let c = cached, c.id == track.id { status = c.status; lines = c.lines; schedule(after: 0); translate(); return }
+        if let c = cached, c.id == track.id {
+            show(c.status, c.lines, plain: c.plain, track: track, animated: false)
+            schedule(after: 0); translate(); return
+        }
         cached = nil                                 // a different song: forget the last one's lyrics
         status = .loading
         lines = []
+        plainText = nil
+        timedByYou = false
         translate()
         fetch(track)
+    }
+
+    /// Shows lyrics; untimed ones you've timed yourself (Sync Lyrics) are shown with your timing.
+    private func show(_ status: Status, _ lines: [LyricLine], plain: String?, track: Track, animated: Bool) {
+        var status = status, lines = lines, mine = false
+        if status == .plain, let plain, let timed = LyricSyncStore.lines(for: track, plain: plain) {
+            status = .synced; lines = timed; mine = true
+        }
+        plainText = plain
+        timedByYou = mine
+        guard status != self.status || lines != self.lines else { return }
+        if animated {
+            withAnimation(.easeOut(duration: 0.4)) { self.status = status; self.lines = lines }
+        } else {
+            self.status = status; self.lines = lines
+        }
+    }
+
+    /// After Sync Lyrics saves new timing for the song that's playing.
+    /// Rebuilds from the untimed lyrics on screen, so it works however the lyrics arrived.
+    func reloadTiming() {
+        guard let track = player?.track, let plain = plainText else { return }
+        current = -1
+        show(.plain, LyricsFetcher.plainLines(plain), plain: plain, track: track, animated: true)
+        translatedKey = nil
+        schedule(after: 0); translate()
     }
 
     /// Network trouble (offline, server error, rate limit) isn't cached as "no lyrics":
@@ -147,16 +191,11 @@ final class LyricsModel: ObservableObject {
             guard !Task.isCancelled else { return }
             let result = await LyricsFetcher.fetch(track)
             guard let self, !Task.isCancelled else { return }
-            if result.definite { self.cached = (track.id, result.status, result.lines) }
+            if result.definite { self.cached = (track.id, result.status, result.lines, result.plain) }
             let retrying = !result.definite && self.retries < 3
             // While retrying with nothing to show, keep "loading" rather than flashing "no lyrics".
             let status: LyricsModel.Status = retrying && result.status == .missing ? .loading : result.status
-            if status != self.status || result.lines != self.lines {
-                withAnimation(.easeOut(duration: 0.4)) {
-                    self.status = status
-                    self.lines = result.lines
-                }
-            }
+            self.show(status, result.lines, plain: result.plain, track: track, animated: true)
             self.schedule(after: 0)
             self.translate()
             if retrying {
@@ -284,18 +323,18 @@ enum LyricsTranslator {
 enum LyricsFetcher {
     /// LRCLIB requires clients to identify themselves: app name, version and a project URL
     /// (https://lrclib.net/docs). The URL is the public issue tracker, not a personal contact.
-    private static let userAgent = "\(Brand.name) v\(Brand.version) (\(Brand.issuesURL))"
+    static let userAgent = "\(Brand.name) v\(Brand.version) (\(Brand.issuesURL))"
     /// Set when LRCLIB says "too many requests"; no requests are sent before then.
     private static var pausedUntil = Date.distantPast
     static var waitBeforeRetry: Double { max(pausedUntil.timeIntervalSinceNow, 0) }
 
     /// Order: LRCLIB synced → LRCLIB plain → nothing. (Only LRCLIB's public, free API is used.)
     /// `definite` is false when the answer came from network trouble rather than LRCLIB.
-    static func fetch(_ t: Track) async -> (status: LyricsModel.Status, lines: [LyricLine], definite: Bool) {
+    static func fetch(_ t: Track) async -> (status: LyricsModel.Status, lines: [LyricLine], definite: Bool, plain: String?) {
         let lr = await lrclib(t)
-        if let synced = lr.synced, !synced.isEmpty { return (.synced, synced, true) }
-        if let plain = lr.plain, !plain.isEmpty { return (.plain, plain, true) }
-        return (.missing, [], lr.definite)
+        if let synced = lr.synced, !synced.isEmpty { return (.synced, synced, true, nil) }
+        if let plain = lr.plain, !plain.isEmpty { return (.plain, plain, true, lr.plainText) }
+        return (.missing, [], lr.definite, nil)
     }
 
     private struct LRCResult: Decodable {
@@ -306,10 +345,10 @@ enum LyricsFetcher {
         let duration: Double?
     }
 
-    // PRIVACY: network call 1 of 2. Sends the song title, artist, album and length to
+    // PRIVACY: network call 1 of 3. Sends the song title, artist, album and length to
     // LRCLIB (plus the User-Agent above). Nothing else: no account, ID or listening history.
     // Only runs while Settings → Lyrics → Show is on. Responses are never written to disk.
-    static func lrclib(_ t: Track) async -> (synced: [LyricLine]?, plain: [LyricLine]?, definite: Bool) {
+    static func lrclib(_ t: Track) async -> (synced: [LyricLine]?, plain: [LyricLine]?, definite: Bool, plainText: String?) {
         var c = URLComponents(string: "https://lrclib.net/api/get")!
         c.queryItems = [
             .init(name: "track_name", value: t.name),
@@ -348,10 +387,13 @@ enum LyricsFetcher {
             }
         }
         let synced = best?.syncedLyrics.map(parseLRC)
-        let plain = best?.plainLyrics.map { txt in
-            txt.components(separatedBy: .newlines).enumerated().map { LyricLine(id: $0.offset, time: -1, text: $0.element) }
-        }
-        return (synced, plain, definite)        // a failed search might have found synced lyrics
+        let plain = best?.plainLyrics.map(plainLines)
+        return (synced, plain, definite, best?.plainLyrics)        // a failed search might have found synced lyrics
+    }
+
+    /// Untimed lyrics as lines (time -1).
+    static func plainLines(_ text: String) -> [LyricLine] {
+        text.components(separatedBy: .newlines).enumerated().map { LyricLine(id: $0.offset, time: -1, text: $0.element) }
     }
 
     /// Same title or album, ignoring case and accents.
