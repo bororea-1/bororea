@@ -3,142 +3,212 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Bororea Halo: your Mac's lock screen, as a music visualiser</title>
-<meta name="description" content="A free Mac app that turns your lock screen into a full-screen visualiser with pulsing album-art halos and flowing colours. Works with Spotify and Apple Music.">
-<meta name="theme-color" content="#0B0812">
+<title>Bororea Halo: see the song you're playing, on your Mac's lock screen</title>
+<meta name="description" content="A Mac app that turns your lock screen and wallpaper into a halo that moves with whatever's playing in Spotify or Apple Music. 3-day free trial, then £3 once.">
+<meta name="theme-color" content="#0d5ea8">
 <meta property="og:title" content="Bororea Halo">
-<meta property="og:description" content="Your Mac's lock screen, as a music visualiser. Free for macOS 26 or later.">
+<meta property="og:description" content="See the song you're playing, on your Mac's lock screen. 3-day free trial, then £3 once.">
 <meta property="og:type" content="website">
 <meta property="og:url" content="https://bororea.com/">
-<!-- TODO: replace with img/social-card.png (1200×630) once made; see assets/README.md -->
 <meta property="og:image" content="https://bororea.com/img/icon-512.png">
 <meta name="twitter:card" content="summary">
 <link rel="icon" href="img/favicon-64.png" type="image/png">
 <link rel="apple-touch-icon" href="img/apple-touch-icon.png">
+<link rel="preload" href="fonts/archivo-var.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="style.css">
 </head>
 <body>
 <a class="skip" href="#main">Skip to content</a>
 
-<div class="wrap">
-  <header class="top">
-    <a class="brand" href="./"><img src="img/favicon-64.png" alt="" width="28" height="28">Bororea Halo</a>
+<header class="band p-nevermind topbar">
+  <div class="topbar-inner">
+    <a class="brand" href="./"><img src="img/favicon-64.png" alt="" width="32" height="32">Bororea Halo</a>
     <nav aria-label="Page">
-      <a class="hide-s" href="#features">Features</a>
-      <a class="hide-s" href="#privacy">Privacy</a>
-      <a href="#install">Install</a>
+      <a href="#features">Features</a>
+      <a href="#pricing">Pricing</a>
+      <a href="#faq">FAQ</a>
+      <a class="nav-download" href="https://github.com/bororea-1/bororea/releases/latest">Download</a>
     </nav>
-  </header>
-</div>
+  </div>
+</header>
 
 <main id="main">
-  <div class="wrap">
-    <section class="hero" aria-labelledby="hero-title">
-      <div class="halo" aria-hidden="true">
-        <i class="r0"></i><i class="r1"></i><i class="r2"></i><i class="r3"></i>
-        <img src="img/icon-512.png" alt="" width="512" height="512">
-      </div>
-      <h1 id="hero-title">Bororea Halo</h1>
-      <p class="tagline">Your Mac's lock screen, as a music visualiser.</p>
-      <p class="lede">A free Mac app that turns your lock screen into a full-screen visualiser with pulsing album-art halos and flowing colours. Works with Spotify and Apple Music, and can run as a live wallpaper.</p>
-      <div class="actions">
-        <a class="btn" href="https://github.com/bororea-1/bororea/releases/latest">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v11m0 0-4.5-4.5M12 15l4.5-4.5M5 20h14"/></svg>
-          Download for Mac
-        </a>
-        <a class="link" href="https://github.com/bororea-1/bororea">View the source</a>
-      </div>
-      <p class="meta">macOS 26 or later · Free · Open source (MIT)</p>
 
-      <!-- TODO: replace with the 15-second demo video recorded with --demo:
-           <video src="img/hero.mp4" autoplay muted loop playsinline poster="img/hero.jpg"
-                  aria-label="Bororea Halo on a Mac lock screen: album art with a pulsing halo"></video> -->
-      <div class="video" role="img" aria-label="Demo video coming soon">15-second demo video goes here</div>
-    </section>
-
-    <section id="features" aria-labelledby="features-title">
-      <h2 id="features-title">Lock your Mac. Watch your music.</h2>
-      <p class="intro">Leave music playing and walk away. Instead of a plain lock screen, you get the song.</p>
-      <div class="cards">
-        <article class="card">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg>
-          <h3>Lock screen</h3>
-          <p>A small glass player sits on the real macOS lock screen. Lock with music playing and it opens full screen: big album art, a clock and the album's colours.</p>
-        </article>
-        <article class="card">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><circle cx="12" cy="12" r="3.5"/><circle cx="12" cy="12" r="6.5" opacity=".7"/><circle cx="12" cy="12" r="9.5" opacity=".4"/></svg>
-          <h3>Halo visualiser</h3>
-          <p>Thin neon rings burst out from behind the cover, shaped live by the music and coloured from the album art. Auto mode tunes it to each song.</p>
-        </article>
-        <article class="card">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="13" rx="2"/><path d="M8 21h8M12 17v4"/></svg>
-          <h3>Live wallpaper</h3>
-          <p>While music plays, the same view can sit on your desktop behind your windows and icons, then fades away when the music stops.</p>
-        </article>
-      </div>
-    </section>
-
-    <section aria-labelledby="lyrics-title">
-      <div class="split">
-        <div>
-          <span class="tag">Optional</span>
-          <h2 id="lyrics-title">Lyrics that fill in as they're sung</h2>
-        </div>
-        <p class="intro">Turn on synced lyrics in Settings and each line fills letter by letter in time with the song. Click a line to jump to it. Songs in another language can show a translation under each line, worked out on your Mac. Lyrics are off by default and come from <a href="https://lrclib.net">LRCLIB</a>, a free community database.</p>
-      </div>
-    </section>
-
-    <section id="privacy" aria-labelledby="privacy-title">
-      <div class="split">
-        <div>
-          <h2 id="privacy-title">Private by design</h2>
-          <p class="intro">Everything happens on your Mac. The code is public, so you don't have to take our word for it.</p>
-        </div>
-        <div>
-          <ul class="ticks">
-            <li><strong>No accounts, analytics, ads or tracking.</strong></li>
-            <li><strong>Audio is never recorded.</strong> <span>It only listens to Spotify or Music, live, in memory.</span></li>
-            <li><strong>Two small internet requests, both listed.</strong> <span>Spotify cover art, and lyrics only if you turn them on.</span></li>
-            <li><strong>Open source.</strong> <span>Read every line, or build it yourself.</span></li>
-          </ul>
-          <a href="https://github.com/bororea-1/bororea/blob/main/PRIVACY.md">Read the privacy note</a> · <a href="https://github.com/bororea-1/bororea">See the source</a>
+  <section class="band p-nevermind hero" aria-labelledby="hero-title">
+    <p class="spine" aria-hidden="true"><span>Bororea Halo</span><span>Version 1.4</span></p>
+    <div class="sleeve">
+      <h1 id="hero-title"><span>See the song</span> <span>you're playing.</span></h1>
+      <div class="hero-side">
+        <p class="lede">Halo turns your Mac's lock screen and wallpaper into rings of light that move with whatever's on in Spotify or Apple Music, coloured from the album art.</p>
+        <div class="hero-cta">
+          <a class="btn" href="https://github.com/bororea-1/bororea/releases/latest">Start 3-day free trial</a>
+          <p class="small">3-day free trial. No card needed. Then £3, once. No subscription.</p>
         </div>
       </div>
-    </section>
+      <figure class="footage hero-footage">
+        <div class="footage-empty">
+          <p>Screen recording to come: Halo on a MacBook lock screen, reacting to a song.</p>
+        </div>
+      </figure>
+    </div>
+  </section>
 
-    <section id="install" aria-labelledby="install-title">
-      <h2 id="install-title">Install in three steps</h2>
-      <p class="intro">About a minute. There's one extra click because the app isn't notarized by Apple yet.</p>
-      <ol class="steps">
-        <li><h3>Drag it to Applications</h3><p>Open the download and drag Bororea Halo into your Applications folder.</p></li>
-        <li><h3>Click Open Anyway, once</h3><p>macOS says it "can't be verified". Go to System Settings → Privacy &amp; Security and click <strong>Open Anyway</strong>.</p></li>
-        <li><h3>Allow two permissions</h3><p>Control of Spotify or Music (to show what's playing) and system audio (to move the visuals). Then lock your Mac.</p></li>
-      </ol>
-      <p class="meta"><a href="install.html">Step-by-step guide with pictures</a></p>
-    </section>
-
-    <section class="limits" aria-labelledby="limits-title">
-      <h2 id="limits-title">Good to know</h2>
-      <p class="intro">The honest limits, up front.</p>
-      <dl>
-        <dt>macOS 26 or later</dt><dd>It's built with Apple's Liquid Glass, which needs macOS 26 (Tahoe).</dd>
-        <dt>Main display only</dt><dd>Other displays show the normal lock screen.</dd>
-        <dt>macOS updates</dt><dd>Drawing on the lock screen uses private macOS features, which an update can break. If that happens, the lock screen part switches itself off and the wallpaper keeps working.</dd>
-        <dt>Not on the App Store</dt><dd>Apple doesn't allow private features in App Store apps, so it's a direct download.</dd>
+  <section id="features" class="band p-meteora" aria-labelledby="features-title">
+    <p class="spine" aria-hidden="true"><span>Credits</span></p>
+    <div class="sleeve">
+      <h2 id="features-title">What I put in it</h2>
+      <dl class="credits">
+        <div>
+          <dt><span>The halo</span><i class="leader"></i><span class="role">shaped by the music</span></dt>
+          <dd>Thin rings burst out from behind the album cover and move with the song. Auto mode retunes them for each track.</dd>
+        </div>
+        <div>
+          <dt><span>Colours</span><i class="leader"></i><span class="role">taken from the cover</span></dt>
+          <dd>Every colour on screen comes from the album art of what's playing.</dd>
+        </div>
+        <div>
+          <dt><span>Lock screen</span><i class="leader"></i><span class="role">macOS's own</span></dt>
+          <dd>A small glass player sits on the actual macOS lock screen, not a screensaver pretending to be one. Lock your Mac with music on and it opens full screen with big album art, a clock and the halo.</dd>
+        </div>
+        <div>
+          <dt><span>Wallpaper</span><i class="leader"></i><span class="role">behind your windows</span></dt>
+          <dd>The same view can sit on your desktop while you work. It fades out when the music stops.</dd>
+        </div>
+        <div>
+          <dt><span>Lyrics</span><i class="leader"></i><span class="role">optional</span></dt>
+          <dd>Switch on synced lyrics in Settings and each line fills in letter by letter as it's sung. Click a line to jump to it. Songs in another language can show a translation underneath, worked out on your Mac. Lyrics are off by default and come from <a href="https://lrclib.net">LRCLIB</a>, a free community database.</dd>
+        </div>
       </dl>
-    </section>
-  </div>
+    </div>
+  </section>
+
+  <section id="demo" class="band p-dark" aria-labelledby="demo-title">
+    <p class="spine" aria-hidden="true"><span>Live</span></p>
+    <div class="sleeve">
+      <h2 id="demo-title">One song, start to finish</h2>
+      <p class="intro">A longer clip of Halo reacting to a full track, recorded straight off my Mac.</p>
+      <figure class="footage">
+        <div class="footage-empty">
+          <p>Full-song screen recording to come.</p>
+        </div>
+      </figure>
+    </div>
+  </section>
+
+  <section id="how" class="band p-fromzero" aria-labelledby="how-title">
+    <p class="spine" aria-hidden="true"><span>Tracklist</span></p>
+    <div class="sleeve">
+      <h2 id="how-title">How it works</h2>
+      <ol class="tracklist">
+        <li>
+          <h3>Download it</h3>
+          <p class="length">1 min</p>
+          <p>Drag Bororea Halo into Applications. macOS will say it "can't be verified" because the app isn't notarised by Apple yet. Go to System Settings, then Privacy &amp; Security, and click <strong>Open Anyway</strong>. You only do this once.</p>
+        </li>
+        <li>
+          <h3>Try everything</h3>
+          <p class="length">3 days</p>
+          <p>The trial starts the first time you open the app and every feature works. Allow two permissions: control of Spotify or Music, to see what's playing, and system audio, to move the rings. Then lock your Mac.</p>
+        </li>
+        <li>
+          <h3>Keep it</h3>
+          <p class="length">any time</p>
+          <p>If you like it, buy it. If not, it locks when the trial ends and you can bin it.</p>
+        </li>
+      </ol>
+      <p class="more"><a href="install.html">Install guide, step by step</a></p>
+    </div>
+  </section>
+
+  <section id="pricing" class="band p-trick" aria-labelledby="pricing-title">
+    <p class="spine" aria-hidden="true"><span>Price</span></p>
+    <div class="sleeve">
+      <h2 id="pricing-title">Bororea Halo. £3 one-time. Yours for good.</h2>
+      <p class="intro">I didn't want to charge a monthly fee for something that sits on your lock screen.</p>
+      <ul class="terms">
+        <li>3 days free with every feature switched on</li>
+        <li>No card and no account to start the trial</li>
+        <li>When the trial ends, the app locks until you buy it</li>
+        <li>Full refund within 14 days, no questions asked</li>
+      </ul>
+      <div class="buttons">
+        <a class="btn" href="https://github.com/bororea-1/bororea/releases/latest">Start 3-day free trial</a>
+        <span class="btn btn-off">Buy for £3 <em>not open yet</em></span>
+      </div>
+    </div>
+  </section>
+
+  <section id="faq" class="band p-flaki" aria-labelledby="faq-title">
+    <p class="spine" aria-hidden="true"><span>FAQ</span></p>
+    <div class="sleeve">
+      <h2 id="faq-title">Questions</h2>
+      <div class="faq">
+        <details>
+          <summary>When does the trial start?</summary>
+          <p>The first time you open the app, not when you download it.</p>
+        </details>
+        <details>
+          <summary>What happens when the trial ends?</summary>
+          <p>The whole app locks and shows a link to buy it. Buying it unlocks it again.</p>
+        </details>
+        <details>
+          <summary>Why can't I buy it yet?</summary>
+          <p>I'm still setting up payments. You can use the trial right now, and the buy button will work once payments are ready.</p>
+        </details>
+        <details>
+          <summary>Can I get a refund?</summary>
+          <p>Yes, if you ask within 14 days of buying.</p>
+        </details>
+        <details>
+          <summary>What does it do with my data?</summary>
+          <p>Everything happens on your Mac.</p>
+          <ul>
+            <li>There are no accounts, analytics, ads or tracking.</li>
+            <li>Audio is never recorded. Halo only listens to Spotify or Music, live, in memory.</li>
+            <li>It makes two small internet requests, both listed in the privacy note: Spotify cover art, and lyrics if you switch them on.</li>
+          </ul>
+          <p><a href="https://github.com/bororea-1/bororea/blob/main/PRIVACY.md">Read the privacy note</a></p>
+        </details>
+        <details>
+          <summary>Which Macs does it work on?</summary>
+          <p>Any Mac on macOS 26 (Tahoe) or later, because it's built with Apple's Liquid Glass. It works with Spotify and Apple Music.</p>
+          <p>It only takes over the main display. Other screens show the normal lock screen.</p>
+          <p>Drawing on the lock screen uses private macOS features, so a macOS update can break that part. If it does, Halo switches the lock screen off by itself and the wallpaper keeps working. It's also why Halo isn't on the App Store: Apple doesn't allow private features there.</p>
+        </details>
+        <details>
+          <summary>Why does macOS say the app can't be verified?</summary>
+          <p>Apple notarisation needs a paid developer account, and I haven't got one yet. Click Open Anyway once in System Settings and it opens normally after that. The <a href="install.html">install guide</a> shows where.</p>
+        </details>
+      </div>
+    </div>
+  </section>
+
+  <section class="band p-nevermind closing" aria-labelledby="notes-title">
+    <p class="spine" aria-hidden="true"><span>Bororea</span></p>
+    <div class="sleeve">
+      <div class="notes">
+        <h2 id="notes-title">Liner notes</h2>
+        <p>I'd put a song on, walk away from my Mac, and come back to a lock screen showing the time. I wanted to see the music. So I started building something that moves with it.</p>
+        <p>I make Halo on my own and I'm still adding to it. If something breaks or you've got an idea, open an issue on GitHub.</p>
+        <p class="signed">Bororea</p>
+      </div>
+      <div class="last-call">
+        <a class="btn" href="https://github.com/bororea-1/bororea/releases/latest">Start 3-day free trial</a>
+        <p class="small">Free download from GitHub. Needs macOS 26 or later.</p>
+      </div>
+    </div>
+  </section>
+
 </main>
 
-<footer>
-  <div class="wrap">
-    <div class="row">
-      <a href="https://github.com/bororea-1/bororea">Source</a>
-      <a href="https://github.com/bororea-1/bororea/blob/main/PRIVACY.md">Privacy</a>
-      <a href="https://github.com/bororea-1/bororea/blob/main/LICENSE">MIT licence</a>
-      <a href="https://github.com/bororea-1/bororea/issues">Report a problem</a>
-      <!-- TODO: add a support link (Ko-fi or GitHub Sponsors) when you have one -->
-    </div>
+<footer class="band p-nevermind footer">
+  <div class="footer-inner">
+    <ul class="footer-links">
+      <li><a href="https://github.com/bororea-1/bororea/releases">GitHub releases</a></li>
+      <li><a href="https://github.com/bororea-1/bororea/issues">Report a problem</a></li>
+      <li><a href="https://github.com/bororea-1/bororea/blob/main/PRIVACY.md">Privacy</a></li>
+      <li>Discord (coming soon)</li>
+    </ul>
     <p>Lyrics are provided by <a href="https://lrclib.net">LRCLIB</a>, a community database. Lyrics belong to their respective owners.</p>
     <p>Bororea Halo is an independent project. It is not affiliated with, endorsed by, or sponsored by Spotify or Apple. Spotify and Apple Music are trademarks of their respective owners.</p>
     <p>Made by Bororea.</p>
