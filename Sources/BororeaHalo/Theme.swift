@@ -4,15 +4,13 @@ import SwiftUI
 
 /// The look of the settings panel, and optionally the widget and round buttons.
 enum AppTheme: String, CaseIterable, Identifiable {
-    case glass, albumGlow, neonRings, nightClub
+    case glass, albumGlow
     var id: String { rawValue }
 
     var title: String {
         switch self {
         case .glass: "Glass"
         case .albumGlow: "Album glow"
-        case .neonRings: "Neon rings"
-        case .nightClub: "Night club"
         }
     }
 
@@ -20,8 +18,6 @@ enum AppTheme: String, CaseIterable, Identifiable {
         switch self {
         case .glass: "The original look. See-through, and it suits pretty much any wallpaper."
         case .albumGlow: "Picks up the main colour from whatever album is playing. My personal favourite."
-        case .neonRings: "Gives every page its own colour. Bright, and easy to find your way around."
-        case .nightClub: "Dark, with gold accents and serif titles. A bit more grown up."
         }
     }
 
@@ -44,29 +40,6 @@ enum AppTheme: String, CaseIterable, Identifiable {
                 muted: Color(hue: p.h, saturation: 0.15, brightness: 0.85).opacity(0.75),
                 glassTint: Color(hue: p.h, saturation: min(p.s, 0.7), brightness: 0.45).opacity(0.55),
                 solid: Color(hue: p.h, saturation: min(p.s, 0.55), brightness: 0.2))
-        case .neonRings:
-            return ThemeColors(
-                wash: Color(red: 0.086, green: 0.094, blue: 0.165).opacity(0.78),
-                sidebar: Color(red: 0.063, green: 0.071, blue: 0.125).opacity(0.6),
-                card: Color(red: 0.149, green: 0.161, blue: 0.29).opacity(0.75),
-                accent: Color(red: 0.498, green: 0.467, blue: 0.867),
-                onAccent: .white,
-                muted: Color(red: 0.663, green: 0.671, blue: 0.788),
-                tiles: true,
-                glassTint: Color(red: 0.25, green: 0.24, blue: 0.55).opacity(0.5),
-                solid: Color(red: 0.086, green: 0.094, blue: 0.165))
-        case .nightClub:
-            return ThemeColors(
-                wash: Color(red: 0.11, green: 0.102, blue: 0.09).opacity(0.85),
-                sidebar: Color(red: 0.082, green: 0.075, blue: 0.063).opacity(0.6),
-                card: Color(red: 0.149, green: 0.137, blue: 0.118).opacity(0.9),
-                accent: Color(red: 0.937, green: 0.624, blue: 0.153),
-                onAccent: Color(red: 0.255, green: 0.141, blue: 0.008),
-                muted: Color(red: 0.725, green: 0.69, blue: 0.612),
-                serif: true,
-                cardBorder: Color(red: 0.227, green: 0.208, blue: 0.173),
-                glassTint: Color(red: 0.36, green: 0.27, blue: 0.12).opacity(0.5),
-                solid: Color(red: 0.11, green: 0.102, blue: 0.09))
         }
     }
 }

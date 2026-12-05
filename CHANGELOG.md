@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.4.3
+
+- Removed the Neon rings and Night club themes from Settings → Customise. Glass and Album glow remain; anyone who had picked a removed theme goes back to Glass.
+
 ## 1.4.2
 
 - Battery saver now turns off the halo and the beat pulse (the Pulse background falls back to Flowing, and content no longer bumps to the beat). Everything else that ticks runs at the lowest rate: mouse tracking and the bars slow down (lyric fill stays at 10 updates a second so it stays smooth). Applies on battery in Auto, always in On, and in Low Power Mode.
