@@ -8,7 +8,7 @@ struct BackgroundView: View {
     @AppStorage("pulseStrength") private var strength: PulseStrength = .medium
 
     var body: some View {
-        AmbientBackground(style: style, palette: player.palette, artwork: player.blurredArtwork,
+        AmbientBackground(style: (style == .pulse && state.reduced) ? .flowing : style, palette: player.palette, artwork: player.blurredArtwork,
                           strength: strength.k, paused: state.displayAsleep || state.minimal,  // Low Power Mode: still frame
                           reduced: state.reduced)
             .ignoresSafeArea()
@@ -20,7 +20,7 @@ struct BackgroundView: View {
     }
 
     private func updateMeter() {
-        guard style == .pulse, !state.displayAsleep, !state.minimal else { BeatMeter.shared.release("pulse"); return }
+        guard style == .pulse, !state.displayAsleep, !state.reduced else { BeatMeter.shared.release("pulse"); return }
         // On the lock screen without permission: do nothing; it's requested after you unlock.
         guard BeatMeter.granted || !state.onLockScreen else { return }
         BeatMeter.shared.acquire("pulse")

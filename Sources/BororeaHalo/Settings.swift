@@ -168,11 +168,11 @@ struct BeatBump: ViewModifier {
     @AppStorage("backgroundStyle") private var bg: BackgroundStyle = .flowing
     @AppStorage("pulseStrength") private var strength: PulseStrength = .medium
     @EnvironmentObject var state: AppState
-    private var paused: Bool { state.displayAsleep || state.minimal || amount == 0 }
+    private var paused: Bool { state.displayAsleep || state.reduced || amount == 0 }
 
     func body(content: Content) -> some View {
         TimelineView(.animation(minimumInterval: RecordMode.on ? 1.0 / 60 : state.reduced ? 1.0 / 15 : 1.0 / 30, paused: bg != .pulse || paused)) { _ in
-            let lvl = bg == .pulse ? BeatMeter.shared.pulse(.background) * strength.k : 0
+            let lvl = bg == .pulse && !state.reduced ? BeatMeter.shared.pulse(.background) * strength.k : 0
             content.scaleEffect(1 + amount * CGFloat(lvl))
         }
     }
@@ -673,8 +673,8 @@ struct SettingsPanel: View {
         }
         switch saver {
         case .off: return "Runs at full speed all the time.\(now)"
-        case .auto: return "On battery, it lowers the frame rate and tones down the halo to save power. In Low Power Mode the animations stop.\(now)"
-        case .on: return "Always runs a bit lighter, with a lower frame rate and a toned-down halo. In Low Power Mode the animations stop.\(now)"
+        case .auto: return "On battery, it turns off the halo and beat pulse and slows everything else down to save power. In Low Power Mode the animations stop.\(now)"
+        case .on: return "Always runs lighter: no halo or beat pulse, and a lower frame rate. In Low Power Mode the animations stop.\(now)"
         }
     }
 

@@ -292,7 +292,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     /// Battery saver: on, or Auto while on battery / in Low Power Mode.
     private func updateSaving() {
         let level = PowerMonitor.shared.level
-        if state.power != level { withAnimation(.easeInOut(duration: 0.6)) { state.power = level } }
+        if state.power != level {
+            withAnimation(.easeInOut(duration: 0.6)) { state.power = level }
+            tracker?.invalidate(); tracker = nil      // restart at the new tick rate
+            updateLive()
+        }
     }
 
     private func updatePaused() {
@@ -319,7 +323,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             idleTimer?.invalidate(); idleTimer = nil
         }
         if live, !useEvents, tracker == nil {
-            tracker = .onMain(every: 1.0 / 20, tolerance: 0.01) { [weak self] in self?.track() }
+            tracker = .onMain(every: state.reduced ? 1.0 / 8 : 1.0 / 20, tolerance: state.reduced ? 0.05 : 0.01) { [weak self] in self?.track() }
         } else if !live || useEvents {
             tracker?.invalidate()
             tracker = nil

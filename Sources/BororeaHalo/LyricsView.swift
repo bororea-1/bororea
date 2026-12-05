@@ -202,7 +202,7 @@ struct KaraokeText: View {
         if state.minimal || Dbg.noFill {
             Text(text)                                   // Low Power Mode: whole line lit, no per-frame fill
         } else {
-            TimelineView(.animation(minimumInterval: RecordMode.on ? 1.0 / 60 : state.reduced ? 1.0 / 10 : 1.0 / 20, paused: state.displayAsleep)) { _ in
+            TimelineView(.animation(minimumInterval: RecordMode.on ? 1.0 / 60 : state.reduced ? 1.0 / 6 : 1.0 / 20, paused: state.displayAsleep)) { _ in
                 Text(text).textRenderer(LetterFill(progress: progress))
             }
         }

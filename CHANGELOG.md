@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.4.2
+
+- Battery saver now turns off the halo and the beat pulse (the Pulse background falls back to Flowing, and content no longer bumps to the beat). Everything else that ticks runs at the lowest rate: lyric fill, mouse tracking and the bars all slow down. Applies on battery in Auto, always in On, and in Low Power Mode.
+
 ## 1.4.1
 
 - Sync Lyrics: for songs whose lyrics aren't timed, time them yourself in one listen by pressing Space as each line starts (Settings → Lyrics, or the menu bar's right-click menu). Saved on your Mac. You can then share your timing with LRCLIB so everyone gets it; nothing is sent unless you press Share.

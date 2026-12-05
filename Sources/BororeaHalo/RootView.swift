@@ -72,7 +72,7 @@ struct RootView: View {
 
             ZStack(alignment: .topLeading) {
                 if visible && state.expanded {
-                    if bars == .halo && showVisualizer && !state.minimal {     // Low Power Mode: no halo
+                    if bars == .halo && showVisualizer && !state.reduced {     // battery saver: no halo
                         // behind the clock, art and lyrics
                         HaloVisualizer(artSide: L.art.width)
                             .frame(width: L.art.width * 3.2, height: L.art.width * 3.2)

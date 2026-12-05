@@ -3,7 +3,7 @@ import IOKit.ps
 
 /// How much animation the app runs.
 /// - full: everything at full frame rate
-/// - reduced: same animations at lower frame rates, fewer halo rings, no halo glow
+/// - reduced: no halo or beat pulse; everything else at lower frame rates and tick rates
 /// - minimal: animations wiped (still backgrounds, no halo/bars/pulse/letter fill)
 enum PowerLevel { case full, reduced, minimal }
 
