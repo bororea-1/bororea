@@ -53,3 +53,7 @@ The CSS already hides the autoplaying video and shows the still image for people
 - Install guide screenshots (DMG window, Open Anyway button, the two permission prompts).
 - Discord link in the footer when the server is ready.
 - Real buy link once payments are set up (currently "not open yet").
+
+## Marker scribbles
+
+The hand-drawn underlines and the circle round £3 are inline SVGs with the class `scribble`. `docs/draw.js` (the site's only script) draws each one when it scrolls into view. With the script blocked, or reduced motion turned on, they simply show already drawn. The security header in `netlify.toml` allows scripts from bororea.com only.

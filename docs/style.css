@@ -168,7 +168,7 @@ section.band { display: grid; grid-template-columns: var(--spine) minmax(0, 1fr)
 
 .hero .sleeve { display: grid; gap: 2.5rem; padding-top: clamp(2rem, 5vw, 4rem); }
 .hero h1 { font-size: clamp(3.4rem, 11.5vw, 10.5rem); }
-.hero h1 span { display: block; }
+.hero h1 > span { display: block; }
 .hero-side { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 1.5rem 4rem; }
 .lede { flex: 1 1 20rem; font-size: 1.25rem; line-height: 1.5; max-width: 36ch; margin: 0; }
 .hero-cta { flex: 0 1 22rem; }
@@ -284,4 +284,79 @@ section.band { display: grid; grid-template-columns: var(--spine) minmax(0, 1fr)
   section.band:not(.hero) .spine { display: none; }
   .credits .leader { display: none; }
   .credits .role { flex-basis: 100%; }
+}
+
+.visually-hidden {
+  position: absolute; width: 1px; height: 1px; overflow: hidden;
+  clip-path: inset(50%); white-space: nowrap;
+}
+
+body::after {
+  content: ""; position: fixed; inset: 0; z-index: 50; pointer-events: none;
+  background: url("img/grain.svg") 0 0 / 220px 220px;
+  mix-blend-mode: overlay; opacity: 0.42;
+}
+
+h1, h2 { text-shadow: 0.05em 0.035em 0 var(--second); }
+
+section.band { position: relative; }
+section.band:not(.hero)::before {
+  content: ""; position: absolute; z-index: 2; left: 0; right: 0; top: -15px; height: 16px;
+  background: var(--bg);
+  -webkit-mask: url("img/torn.svg") 0 0 / 400px 16px repeat-x;
+  mask: url("img/torn.svg") 0 0 / 400px 16px repeat-x;
+}
+section.band:nth-of-type(3n)::before { -webkit-mask-position: 137px 0; mask-position: 137px 0; }
+section.band:nth-of-type(3n+1)::before { -webkit-mask-position: 271px 0; mask-position: 271px 0; }
+
+.footage { position: relative; }
+.hero-footage { transform: rotate(-0.6deg); }
+#demo .footage { transform: rotate(0.5deg); }
+.footage::before, .footage::after {
+  content: ""; position: absolute; z-index: 3; top: -14px; width: 118px; height: 30px;
+  background: rgb(236 226 196 / 0.72);
+  clip-path: polygon(3% 0, 97% 5%, 100% 30%, 96% 52%, 100% 80%, 97% 100%, 4% 95%, 0 72%, 4% 48%, 0 22%);
+}
+.footage::before { left: 7%; transform: rotate(-7deg); }
+.footage::after { right: 6%; transform: rotate(5deg); }
+
+.hero-cta { transform: rotate(-1.5deg); transform-origin: left center; }
+.btn-off { transform: rotate(-2deg); }
+.tracklist li:nth-child(odd) .length { transform: rotate(3deg); }
+.tracklist li:nth-child(even) .length { transform: rotate(-2.5deg); }
+
+.notes {
+  --ink: #1d1a14; --soft: #3a342a; --second: #8fb8d6; --marker: #c9381a;
+  color: var(--ink); background: #f1ead8;
+  padding: clamp(1.5rem, 4vw, 2.5rem);
+  transform: rotate(-1.2deg);
+}
+.notes h2 { color: var(--ink); }
+
+@media (min-width: 761px) {
+  .credits > div:nth-child(even) { margin-left: 2.5rem; }
+}
+
+.ransom { text-shadow: none; max-width: none; }
+.cuts { display: inline-flex; flex-wrap: wrap; gap: 0.06em; font-size: clamp(2.1rem, 6vw, 4.5rem); line-height: 1; }
+.cuts span { display: inline-block; padding: 0.06em 0.12em 0.1em; }
+.cuts span:nth-child(5n+1) { background: var(--ink); color: var(--bg); font-stretch: 62%; transform: rotate(-4deg); }
+.cuts span:nth-child(5n+2) { background: #f4efe3; color: #111; font-weight: 700; font-stretch: 110%; transform: rotate(3deg) translateY(0.06em); }
+.cuts span:nth-child(5n+3) { background: var(--third); color: var(--on-third); font-stretch: 80%; transform: rotate(-2deg); }
+.cuts span:nth-child(5n+4) { background: var(--second); color: var(--on-second); font-weight: 800; font-stretch: 125%; transform: rotate(5deg) translateY(-0.05em); }
+.cuts span:nth-child(5n) { color: var(--ink); outline: 3px solid var(--ink); outline-offset: -3px; font-stretch: 62%; transform: rotate(-1deg); }
+
+.marked { position: relative; display: inline-block; }
+.scribble { position: absolute; pointer-events: none; overflow: visible; color: var(--marker, var(--third)); }
+.scribble path { fill: none; stroke: currentColor; stroke-width: 5px; stroke-linecap: round; stroke-linejoin: round; vector-effect: non-scaling-stroke; }
+.scribble-under { left: -2%; width: 104%; bottom: -0.16em; height: 0.24em; }
+.scribble-circle { left: -32%; top: -26%; width: 164%; height: 150%; }
+.js-draw .scribble path { stroke-dasharray: 1; stroke-dashoffset: 1; }
+.js-draw .scribble.is-drawn path { animation: draw 0.7s cubic-bezier(0.55, 0, 0.35, 1) forwards; }
+.js-draw .scribble.is-drawn path:nth-child(2) { animation-delay: 0.5s; animation-duration: 0.45s; }
+@keyframes draw { to { stroke-dashoffset: 0; } }
+
+@media (max-width: 760px) {
+  .hero-cta { transform: rotate(-1deg); }
+  .footage::before, .footage::after { width: 80px; height: 22px; top: -10px; }
 }
