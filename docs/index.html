@@ -17,11 +17,12 @@
 <link rel="preload" href="fonts/archivo-var.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="style.css">
 <script src="draw.js"></script>
+<script src="halo-demo.js" defer></script>
 </head>
 <body>
 <a class="skip" href="#main">Skip to content</a>
 
-<header class="band p-nevermind topbar">
+<header class="band p-nevermind topbar" data-tone="dark">
   <div class="topbar-inner">
     <a class="brand" href="./"><img src="img/favicon-64.png" alt="" width="32" height="32">Bororea Halo</a>
     <nav aria-label="Page">
@@ -35,7 +36,7 @@
 
 <main id="main">
 
-  <section class="band p-nevermind hero" aria-labelledby="hero-title">
+  <section class="band p-nevermind hero" data-tone="dark" aria-labelledby="hero-title">
     <p class="spine" aria-hidden="true"><span>Bororea Halo</span><span>Version 1.4</span></p>
     <div class="sleeve">
       <h1 id="hero-title"><span>See the song</span> <span><span class="marked">you're playing.<svg class="scribble scribble-under" viewBox="0 0 600 40" preserveAspectRatio="none" aria-hidden="true" focusable="false"><path pathLength="1" d="M8 22 C120 12 240 31 360 18 S560 13 592 21"/><path pathLength="1" d="M46 33 C200 25 380 35 566 26"/></svg></span></span></h1>
@@ -46,15 +47,29 @@
           <p class="small">3-day free trial. No card needed. Then £3, once. No subscription.</p>
         </div>
       </div>
-      <figure class="footage hero-footage">
-        <div class="footage-empty">
-          <p>Screen recording to come: Halo on a MacBook lock screen, reacting to a song.</p>
+      <figure class="mac-stage">
+        <div class="mac">
+          <div class="mac-lid">
+            <div class="mac-screen">
+              <canvas id="halo-screen" width="1470" height="956" role="img"
+                      aria-label="A MacBook lock screen running Bororea Halo: album art in the middle of moving rings of light, with the time, a small music player and lyrics."></canvas>
+              <span class="mac-notch"></span>
+            </div>
+            <div class="mac-back"><img src="img/favicon-64.png" alt="" width="40" height="40"></div>
+          </div>
+          <div class="mac-base"><div class="mac-keys"></div><div class="mac-pad"></div></div>
         </div>
+        <figcaption class="mac-caption">
+          <p>Running live in your browser with the app's built-in demo songs. Made-up music, no sound, no recording.</p>
+          <p class="mac-controls"><span id="demo-now" aria-live="off"></span>
+            <button type="button" id="demo-pause" aria-pressed="false">Pause</button>
+            <button type="button" id="demo-next">Next song</button></p>
+        </figcaption>
       </figure>
     </div>
   </section>
 
-  <section id="features" class="band p-flaki" aria-labelledby="features-title">
+  <section id="features" class="band p-flaki" data-tone="light" aria-labelledby="features-title">
     <p class="spine" aria-hidden="true"><span>Credits</span></p>
     <div class="sleeve">
       <h2 id="features-title">What I put in it</h2>
@@ -83,20 +98,7 @@
     </div>
   </section>
 
-  <section id="demo" class="band p-meteora-dark" aria-labelledby="demo-title">
-    <p class="spine" aria-hidden="true"><span>Live</span></p>
-    <div class="sleeve">
-      <h2 id="demo-title">One song, start to finish</h2>
-      <p class="intro">A longer clip of Halo reacting to a full track, recorded straight off my Mac.</p>
-      <figure class="footage">
-        <div class="footage-empty">
-          <p>Full-song screen recording to come.</p>
-        </div>
-      </figure>
-    </div>
-  </section>
-
-  <section id="how" class="band p-trick" aria-labelledby="how-title">
+  <section id="how" class="band p-trick" data-tone="mid" aria-labelledby="how-title">
     <p class="spine" aria-hidden="true"><span>Tracklist</span></p>
     <div class="sleeve">
       <h2 id="how-title">How it works</h2>
@@ -121,7 +123,7 @@
     </div>
   </section>
 
-  <section id="pricing" class="band p-fromzero" aria-labelledby="pricing-title">
+  <section id="pricing" class="band p-fromzero" data-tone="dark" aria-labelledby="pricing-title">
     <p class="spine" aria-hidden="true"><span>Price</span></p>
     <div class="sleeve">
       <h2 id="pricing-title">Bororea Halo. <span class="marked">£3<svg class="scribble scribble-circle" viewBox="0 0 200 120" preserveAspectRatio="none" aria-hidden="true" focusable="false"><path pathLength="1" d="M150 16 C108 2 32 10 14 50 C2 90 70 116 132 108 C188 100 198 56 170 28 C148 6 98 6 62 16"/></svg></span> one-time. Yours for good.</h2>
@@ -139,7 +141,7 @@
     </div>
   </section>
 
-  <section id="faq" class="band p-meteora-light" aria-labelledby="faq-title">
+  <section id="faq" class="band p-meteora-light" data-tone="light" aria-labelledby="faq-title">
     <p class="spine" aria-hidden="true"><span>FAQ</span></p>
     <div class="sleeve">
       <h2 id="faq-title" class="ransom"><span class="visually-hidden">Questions</span><span class="cuts" aria-hidden="true"><span>Q</span><span>u</span><span>E</span><span>s</span><span>t</span><span>I</span><span>o</span><span>N</span><span>s</span></span></h2>
@@ -184,7 +186,7 @@
     </div>
   </section>
 
-  <section class="band p-nevermind closing" aria-labelledby="notes-title">
+  <section class="band p-nevermind closing" data-tone="mid" aria-labelledby="notes-title">
     <p class="spine" aria-hidden="true"><span>Bororea</span></p>
     <div class="sleeve">
       <div class="notes">
@@ -202,7 +204,7 @@
 
 </main>
 
-<footer class="band p-nevermind footer">
+<footer class="band p-nevermind footer" data-tone="mid">
   <div class="footer-inner">
     <ul class="footer-links">
       <li><a href="https://github.com/bororea-1/bororea/releases">GitHub releases</a></li>

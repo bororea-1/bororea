@@ -2,8 +2,9 @@
 [build]
   publish = "docs"
 
-# Security and privacy headers. The only script is docs/draw.js (it starts the
-# marker animations). No third-party requests, cookies or analytics.
+# Security and privacy headers. Two scripts, both from this site: docs/draw.js
+# (marker animations) and docs/halo-demo.js (the Mac demo). No third-party
+# requests, cookies or analytics.
 [[headers]]
   for = "/*"
   [headers.values]

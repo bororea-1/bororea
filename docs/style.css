@@ -360,3 +360,94 @@ section.band:nth-of-type(3n+1)::before { -webkit-mask-position: 271px 0; mask-po
   .hero-cta { transform: rotate(-1deg); }
   .footage::before, .footage::after { width: 80px; height: 22px; top: -10px; }
 }
+
+.mac-stage { display: none; }
+html.js .mac-stage {
+  --w: min(84vw, 34rem);
+  display: grid; justify-items: center; gap: calc(var(--w) * 0.2);
+  margin: 0; padding-top: calc(var(--w) * 0.14);
+  perspective: 1600px;
+}
+.mac {
+  --h: calc(var(--w) * 0.65);
+  --d: calc(var(--w) * 0.68);
+  position: relative; width: var(--w); height: var(--h);
+  transform-style: preserve-3d;
+  transform-origin: 50% 100% calc(var(--d) / 2);
+  transform: translateY(calc(var(--ty, 0) * var(--w))) scale(var(--s, 1)) rotateX(var(--rx, -10deg)) rotateY(var(--ry, 0deg));
+}
+.mac-lid {
+  position: absolute; inset: 0; transform-style: preserve-3d;
+  transform-origin: 50% 100%; transform: rotateX(var(--lid, 12deg));
+}
+.mac-screen, .mac-back { position: absolute; inset: 0; border-radius: 3.4% / 5.2%; backface-visibility: hidden; }
+.mac-screen { background: #0b0b0c; padding: 2.2% 2.2% 3.4%; box-shadow: inset 0 0 0 1px #3a3b3e; }
+.mac-screen canvas { display: block; width: 100%; height: 100%; border-radius: 1.2% / 1.8%; background: #000; }
+.mac-notch { position: absolute; top: 2.2%; left: 50%; width: 11%; height: 3.6%; transform: translateX(-50%); background: #0b0b0c; border-radius: 0 0 0.5rem 0.5rem; }
+.mac-back { transform: rotateY(180deg) translateZ(1px); background: #c9ccd1; display: grid; place-items: center; }
+.mac-back img { width: 9%; height: auto; opacity: 0.55; filter: grayscale(1); }
+.mac-base {
+  position: absolute; left: -1.5%; width: 103%; top: calc(var(--h) + 2px); height: var(--d);
+  transform-origin: 50% 0; transform: rotateX(90deg);
+  background: #cfd2d6; border-radius: 0 0 4% 4% / 0 0 6% 6%;
+  padding: 6% 9% 0;
+}
+.mac-base::after {
+  content: ""; position: absolute; left: 0; right: 0; top: 100%; height: calc(var(--w) * 0.02);
+  background: #a7aaaf; border-radius: 0 0 0.6rem 0.6rem;
+}
+.mac-keys {
+  height: 50%; border-radius: 2%;
+  background:
+    repeating-linear-gradient(90deg, transparent 0 calc(100% / 14 - 2px), #cfd2d6 0 calc(100% / 14)),
+    repeating-linear-gradient(0deg, transparent 0 calc(100% / 6 - 2px), #cfd2d6 0 calc(100% / 6)),
+    #222326;
+}
+.mac-pad { width: 42%; height: 32%; margin: 5% auto 0; border-radius: 6% / 9%; background: #c4c7cc; box-shadow: inset 0 0 0 1px #b2b5ba; }
+
+.mac-caption {
+  position: relative; z-index: 1;
+  max-width: 34rem; padding: 0.7rem 0.9rem; border-radius: 6px;
+  background: rgb(12 12 14 / 0.78); color: #f4f4f4; font-size: 0.875rem; line-height: 1.45;
+}
+.mac-caption p { margin: 0; }
+.mac-caption .mac-controls { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem 0.75rem; margin-top: 0.55rem; }
+#demo-now { font-weight: 700; margin-right: auto; }
+.mac-controls button {
+  font: inherit; font-weight: 700; color: #fff; background: transparent; cursor: pointer;
+  border: 2px solid rgb(255 255 255 / 0.6); border-radius: 3px; padding: 0.25rem 0.7rem;
+}
+.mac-controls button:hover { background: #fff; color: #111; }
+.mac-controls button:focus-visible { outline: 3px solid #fff; outline-offset: 2px; }
+
+@media (min-width: 1100px) {
+  html.js .mac-stage {
+    --w: min(36vw, 40rem);
+    position: fixed; z-index: 10; right: 3vw; top: 50%; width: 42vw;
+    transform: translateY(-50%);
+    padding-top: 0;
+  }
+  html.js .sleeve, html.js .footer-inner, html.js .topbar-inner { max-width: calc(55vw - var(--spine)); }
+  html.js .topbar-inner { max-width: none; }
+  html.js .hero h1 { font-size: clamp(3.4rem, 7vw, 8rem); }
+}
+
+html.song-sync .band[data-tone="dark"] {
+  --bg: var(--dark-bg); --ink: var(--dark-ink); --soft: var(--dark-soft); --second: var(--dark-second);
+  --on-second: var(--dark-on-second); --third: var(--dark-third); --on-third: var(--dark-on-third);
+  --line: var(--dark-line); --line-strong: var(--dark-line-strong);
+}
+html.song-sync .band[data-tone="light"] {
+  --bg: var(--light-bg); --ink: var(--light-ink); --soft: var(--light-soft); --second: var(--light-second);
+  --on-second: var(--light-on-second); --third: var(--light-third); --on-third: var(--light-on-third);
+  --line: var(--light-line); --line-strong: var(--light-line-strong);
+}
+html.song-sync .band[data-tone="mid"] {
+  --bg: var(--mid-bg); --ink: var(--mid-ink); --soft: var(--mid-soft); --second: var(--mid-second);
+  --on-second: var(--mid-on-second); --third: var(--mid-third); --on-third: var(--mid-on-third);
+  --line: var(--mid-line); --line-strong: var(--mid-line-strong);
+}
+html.song-sync body { background: var(--dark-bg); }
+.band, .spine, .btn, .tracklist .length, .tracklist li, .faq details, .cuts span, .scribble, h1, h2, .credits .leader {
+  transition: background-color 1.2s ease, color 1.2s ease, border-color 1.2s ease, text-shadow 1.2s ease;
+}

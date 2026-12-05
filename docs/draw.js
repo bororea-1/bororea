@@ -1,4 +1,5 @@
 (() => {
+  document.documentElement.classList.add("js");
   if (!("IntersectionObserver" in window)) return;
   if (matchMedia("(prefers-reduced-motion: reduce)").matches) return;
 
