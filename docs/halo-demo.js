@@ -18,38 +18,42 @@
 
   // The screen in points, like a 13-inch MacBook Air.
   const SW = 1470, SH = 956;
-  const SONG_SECONDS = 10;                 // the app uses 6; longer here so the page isn't too busy
-  const LYRIC_STRETCH = SONG_SECONDS / 6;
+  // Each lyric is [seconds, line, translation?]. An empty line is an instrumental gap ("• • •").
+  // Lines are timed like the app's demo, stretched a little so the page isn't too busy.
+  const L = (...lines) => [[0, ""], ...lines];
 
   // ---- Songs (from DemoPlaylist.swift) --------------------------------------------
   const beat = (o) => Object.assign({ kick: 0.9, snare: 0.35, hat: 0.12, hatsPerBeat: 2, pad: 0.05,
     bass: 0, guitar: 0, fourOnTheFloor: false }, o);
   const SONGS = [
     { name: "Neon Coastline", genre: "Synthwave", art: "sunset",
-      lyrics: ["Chrome lights racing down the coast", "We drive until the night runs out"],
+      lyrics: L([1.2, "Chrome lights racing down the coast"], [5, "We drive until the night runs out"]),
       beat: beat({ bpm: 118, snare: 0.4, pad: 0.07 }),
-      colors: ["#f2546c", "#e548c8", "#ffd36e"], screen: "#1b0b3a" },
+      colors: ["#f2546c", "#e548c8", "#ffd36e"] },
     { name: "Concrete Garden", genre: "Hip-hop", art: "garden",
-      lyrics: ["Concrete blooming where the bassline hits", "Every block's alive when the rhythm sits"],
+      lyrics: L([1.2, "Concrete blooming where the bassline hits"], [5, "Every block's alive when the rhythm sits"]),
       beat: beat({ bpm: 90, kick: 1.1, snare: 0.45, hat: 0.1, hatsPerBeat: 4, pad: 0.02, bass: 0.55 }),
-      colors: ["#2fa36b", "#e0b341", "#1f7a4d"], screen: "#0f2a1d" },
+      colors: ["#2fa36b", "#e0b341", "#1f7a4d"] },
     { name: "Static Bloom", genre: "Rock", art: "bolt",
-      lyrics: ["Turn it up until the windows shake", "Every chord's a promise we won't break"],
+      lyrics: L([1.2, "Turn it up until the windows shake"], [5, "Every chord's a promise we won't break"]),
       beat: beat({ bpm: 150, kick: 1.0, snare: 0.6, hat: 0.18, pad: 0, guitar: 0.22 }),
-      colors: ["#ff3b30", "#ffe24d", "#5e0b0f"], screen: "#120607" },
+      colors: ["#ff3b30", "#ffe24d", "#5e0b0f"] },
     { name: "Rain on Tuesday", genre: "Lo-fi", art: "rain",
-      lyrics: ["Rain on the window, tea going cold", "Slow afternoons that never get old"],
+      lyrics: L([1.2, "Rain on the window, tea going cold"], [5, "Slow afternoons that never get old"]),
       beat: beat({ bpm: 76, kick: 0.6, snare: 0.18, hat: 0.06, pad: 0.09 }),
-      colors: ["#4e7c8c", "#9bb7b5", "#f4ebd0"], screen: "#1e3a52" },
+      colors: ["#4e7c8c", "#9bb7b5", "#f4ebd0"] },
     { name: "Luna de Agosto", genre: "Latin pop", art: "waves",
-      lyrics: ["Bailamos bajo la luna llena", "El ritmo nos lleva hasta el amanecer"],
+      lyrics: L([1.2, "Bailamos bajo la luna llena", "We dance under the full moon"],
+                [5, "El ritmo nos lleva hasta el amanecer", "The rhythm carries us until sunrise"]),
       beat: beat({ bpm: 96, kick: 1.0, snare: 0.42, hat: 0.1, pad: 0.05, bass: 0.35, fourOnTheFloor: true }),
-      colors: ["#24a6a0", "#f0896a", "#ffe7b8"], screen: "#0e3b5c" },
+      colors: ["#24a6a0", "#f0896a", "#ffe7b8"] },
     { name: "Golden Hour Heart", genre: "Pop", art: "heart",
-      lyrics: ["Dancing in the gold of the afternoon", "Every heartbeat sings a brighter tune"],
+      lyrics: L([1.2, "Dancing in the gold of the afternoon"], [5, "Every heartbeat sings a brighter tune"]),
       beat: beat({ bpm: 124, kick: 0.95, snare: 0.4, hat: 0.13, pad: 0.06, fourOnTheFloor: true }),
-      colors: ["#e8326e", "#ffc46b", "#ff8fb1"], screen: "#3a0d22" },
+      colors: ["#e8326e", "#ffc46b", "#ff8fb1"] },
   ];
+  // How long each song plays: a few seconds after its last line starts, 10 at least.
+  for (const s of SONGS) s.length = Math.max(10, s.lyrics[s.lyrics.length - 1][0] + 4.5);
 
   // ---- Colour helpers -------------------------------------------------------------
   const hexRgb = (h) => [1, 3, 5].map((i) => parseInt(h.substr(i, 2), 16) / 255);
@@ -176,7 +180,8 @@
   const BANDS = 32;
   const bands = new Float32Array(BANDS);
   const jitter = new Float32Array(BANDS);
-  let loudest = 0.5;
+  const db = new Float32Array(BANDS);
+  let peakDB = -20;
   const bump = (centre, width) => (i) => Math.exp(-(((i - centre) / width) ** 2));
   const KICK = bump(2, 2.2), BASS = bump(1, 1.6), SNARE = bump(15, 7), HAT = bump(29, 3.5), PAD = bump(13, 3), GTR = bump(16, 5);
   function beatState(b, t) {
@@ -201,12 +206,19 @@
           + b.pad * 3 * PAD(i) * (0.8 + 0.2 * Math.sin(t * 1.6 + i)) + b.guitar * s.gtr * GTR(i) * 2;
         e *= 1 + jitter[i];
       }
-      bands[i] = Math.max(0, e);
-      frameMax = Math.max(frameMax, bands[i]);
+      // a little of everything, like real music, which is never fully silent in any band
+      e += playing ? 0.012 * (1 + jitter[i]) : 0;
+      db[i] = 20 * Math.log10(Math.max(e, 1e-6));
+      frameMax = Math.max(frameMax, db[i]);
     }
-    // 0 = silent, 1 = loudest recently (like BeatMeter's bands)
-    loudest = Math.max(frameMax, loudest * Math.exp(-dt / 3), 0.05);
-    for (let i = 0; i < BANDS; i++) bands[i] = Math.min(1, bands[i] / loudest);
+    // Same as BeatMeter: each band in decibels against a slowly adapting loudness peak,
+    // over a 34 dB window, curved so quiet bands stay low; quick rise, slower fall.
+    peakDB = Math.max(frameMax, peakDB - 12 * dt);
+    const rise = 1 - Math.exp(-dt / 0.006), fall = 1 - Math.exp(-dt / 0.06);
+    for (let i = 0; i < BANDS; i++) {
+      const norm = Math.min(Math.max((db[i] - (peakDB - 34)) / 34, 0), 1) ** 1.6;
+      bands[i] += (norm - bands[i]) * (norm > bands[i] ? rise : fall);
+    }
     return playing ? Math.min(1.4, (b.kick * s.kick + 0.6 * b.snare * s.snare + 0.5 * b.guitar * s.gtr) * 1.3) : 0;
   }
 
@@ -297,76 +309,228 @@
   }
 
   // ---- Lock screen -------------------------------------------------------------------------
-  // Positions from RootView.swift (expanded, lyrics on). Looks are approximate for now.
+  // Ported from the app: layout (RootView.swift), clock (ClockView), background ("Flowing",
+  // BackgroundView.swift), lyrics (LyricsView.swift) and the glass player (ControlsPanel.swift).
   const artS = Math.min(SW * 0.27, SH * 0.42), artCX = SW * 0.26, artY = SH * 0.31;
   const panel = { w: 300, h: 128, x: artCX - 150, y: artY + artS + SH * 0.04 };
   const lyr = { x: SW * 0.5, y: SH * 0.29, w: SW * 0.43, h: SH * 0.68 };
-  const FONT = 'system-ui, -apple-system, "Archivo", sans-serif';
-  const LYRIC_SIZE = Math.min(Math.max(SH * 0.036, 24), 46);
+  const FONT = '-apple-system, BlinkMacSystemFont, system-ui, "Segoe UI", sans-serif';
+  const FS = Math.min(Math.max(SH * 0.036, 24), 46);          // lyric size, "Medium"
+  const pxScale = () => canvas.width / SW;                      // canvas pixels per screen point
 
   function roundRect(x, y, w, h, r) { ctx.beginPath(); ctx.roundRect(x, y, w, h, r); }
-  function drawBackground(song, t) {
-    ctx.fillStyle = song.screen; ctx.fillRect(0, 0, SW, SH);
-    // slow flowing colour from the artwork (a stand-in for the app's Flowing background)
-    song.colors.forEach((c, i) => {
-      const x = SW * (0.3 + 0.35 * Math.sin(t * 0.11 + i * 2.1)), y = SH * (0.5 + 0.3 * Math.cos(t * 0.09 + i * 1.7));
-      const g = ctx.createRadialGradient(x, y, 0, x, y, SW * 0.45);
-      g.addColorStop(0, c + "55"); g.addColorStop(1, c + "00");
-      ctx.fillStyle = g; ctx.fillRect(0, 0, SW, SH);
-    });
-    ctx.fillStyle = "rgba(0,0,0,0.35)"; ctx.fillRect(0, 0, SW, SH);
+
+  // Background: six soft blobs of the album colours drifting over black, then a light dim.
+  const BLOB_PATHS = [
+    [[0.25, 0.3], [0.45, 0.15], [0.3, 0.55], [0.15, 0.35]],
+    [[0.75, 0.25], [0.6, 0.45], [0.85, 0.5], [0.7, 0.1]],
+    [[0.5, 0.8], [0.3, 0.7], [0.6, 0.95], [0.45, 0.6]],
+    [[0.85, 0.85], [0.95, 0.6], [0.7, 0.75], [0.9, 0.95]],
+    [[0.1, 0.85], [0.25, 0.95], [0.05, 0.6], [0.2, 0.75]],
+    [[0.5, 0.45], [0.4, 0.55], [0.6, 0.35], [0.55, 0.5]],
+  ];
+  const BLOB_LEVELS = [[0, 0.62], [1, 0.5], [2, 0.45], [3, 0.5], [1, 0.35], [0, 0.4]];
+  const bg = document.createElement("canvas"); bg.width = 192; bg.height = Math.round(192 * SH / SW);
+  const bgx = bg.getContext("2d");
+  const catmull = (a, b, c, d, t) => 0.5 * (2 * b + (c - a) * t + (2 * a - 5 * b + 4 * c - d) * t * t + (3 * b - a - 3 * c + d) * t * t * t);
+  function blobColor(hex, level) {
+    const [h, s, v] = rgbHsv(hexRgb(hex));
+    return hsvHex(h, Math.min(s * 1.15, 1), level * (0.55 + 0.45 * v));
   }
+  function drawBackground(song, t) {
+    const w = bg.width, h = bg.height, big = Math.max(w, h);
+    bgx.globalCompositeOperation = "source-over";
+    bgx.fillStyle = "#000"; bgx.fillRect(0, 0, w, h);
+    BLOB_PATHS.forEach((pts, i) => {
+      const u = (((t + i * 3) / (26 + i * 5)) % 1) * 4, seg = Math.floor(u), f = u - seg;
+      const p = (k) => pts[(seg + k + 4) % 4];
+      const x = catmull(p(-1)[0], p(0)[0], p(1)[0], p(2)[0], f) * w;
+      const y = catmull(p(-1)[1], p(0)[1], p(1)[1], p(2)[1], f) * h;
+      const ph = (t / (13 + i * 3)) % 2, e = ph < 1 ? ph : 2 - ph;
+      const r = big * 0.95 / 2 * (0.85 + 0.3 * e * e * (3 - 2 * e));
+      const [idx, level] = BLOB_LEVELS[i];
+      const c = blobColor(song.colors[idx % song.colors.length], level);
+      const g = bgx.createRadialGradient(x, y, 0, x, y, r);
+      g.addColorStop(0, c); g.addColorStop(0.45, c + "8c"); g.addColorStop(1, c + "00");
+      bgx.fillStyle = g; bgx.fillRect(0, 0, w, h);
+    });
+    bgx.fillStyle = "rgba(0,0,0,0.18)"; bgx.fillRect(0, 0, w, h);
+    ctx.imageSmoothingEnabled = true; ctx.imageSmoothingQuality = "high";
+    ctx.drawImage(bg, 0, 0, SW, SH);
+  }
+
+  // Clock: white at 62%, added onto the background so it takes on the colour behind it.
   function drawClock() {
     const now = new Date();
-    const time = now.toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit" });
-    const date = now.toLocaleDateString("en-GB", { weekday: "long", day: "numeric", month: "long" });
-    ctx.textAlign = "center"; ctx.fillStyle = "rgba(255,255,255,0.92)";
-    ctx.font = `600 26px ${FONT}`; ctx.fillText(date, SW / 2, SH * 0.07 + 26);
-    ctx.font = `700 ${Math.round(SH * 0.12)}px ${FONT}`; ctx.fillText(time, SW / 2, SH * 0.07 + 30 + SH * 0.11);
-    ctx.textAlign = "left";
+    const date = now.toLocaleDateString("en-GB", { weekday: "short", day: "numeric", month: "short" }).replace(",", "");
+    const time = now.toLocaleTimeString("en-GB", { hour: "numeric", minute: "2-digit" });
+    ctx.save();
+    ctx.globalCompositeOperation = "lighter";
+    ctx.fillStyle = "rgba(255,255,255,0.62)"; ctx.textAlign = "center";
+    const top = SH * 0.07;
+    ctx.font = `600 ${SH * 0.027}px ${FONT}`; ctx.fillText(date, SW / 2, top + SH * 0.027 * 0.95);
+    const timeTop = top + SH * 0.027 * 1.2 - SH * 0.015;
+    ctx.font = `600 ${SH * 0.15}px ${FONT}`; ctx.fillText(time, SW / 2, timeTop + SH * 0.15 * 0.95);
+    ctx.restore();
   }
+
+  // Glass player, as it sits under the art on the lock screen.
+  const fmt = (s) => { const t = Math.floor(Math.max(0, s)); return `${Math.floor(t / 60)}:${String(t % 60).padStart(2, "0")}`; };
+  function tri(x, y, s, dir) { ctx.beginPath(); ctx.moveTo(x, y - s); ctx.lineTo(x + dir * s * 1.2, y); ctx.lineTo(x, y + s); ctx.closePath(); ctx.fill(); }
   function drawPanel(song, t, playing) {
-    roundRect(panel.x, panel.y, panel.w, panel.h, 26);
-    ctx.fillStyle = "rgba(255,255,255,0.13)"; ctx.fill();
-    ctx.strokeStyle = "rgba(255,255,255,0.25)"; ctx.lineWidth = 1; ctx.stroke();
-    ctx.fillStyle = "#fff"; ctx.font = `600 18px ${FONT}`; ctx.fillText(song.name, panel.x + 22, panel.y + 34);
-    ctx.fillStyle = "rgba(255,255,255,0.65)"; ctx.font = `500 15px ${FONT}`; ctx.fillText(song.genre, panel.x + 22, panel.y + 56);
-    const bx = panel.x + 22, bw = panel.w - 44, by = panel.y + 74, prog = Math.min(1, t / SONG_SECONDS);
-    roundRect(bx, by, bw, 4, 2); ctx.fillStyle = "rgba(255,255,255,0.25)"; ctx.fill();
-    roundRect(bx, by, bw * prog, 4, 2); ctx.fillStyle = "#fff"; ctx.fill();
-    const cy = panel.y + 106, cx = panel.x + panel.w / 2;
+    const { x, y, w, h } = panel, sc = pxScale();
+    // frosted glass: the screen behind it, blurred, then a light film and a bright rim
+    ctx.save(); roundRect(x, y, w, h, 24); ctx.clip();
+    if ("filter" in ctx) {
+      ctx.filter = `blur(${18 * sc}px)`;
+      ctx.drawImage(canvas, x * sc, y * sc, w * sc, h * sc, x, y, w, h);
+      ctx.filter = "none";
+    }
+    ctx.fillStyle = "rgba(255,255,255,0.10)"; ctx.fillRect(x, y, w, h);
+    ctx.restore();
+    const rim = ctx.createLinearGradient(0, y, 0, y + h);
+    rim.addColorStop(0, "rgba(255,255,255,0.45)"); rim.addColorStop(0.5, "rgba(255,255,255,0.12)"); rim.addColorStop(1, "rgba(255,255,255,0.28)");
+    roundRect(x + 0.5, y + 0.5, w - 1, h - 1, 23.5); ctx.strokeStyle = rim; ctx.lineWidth = 1; ctx.stroke();
+
+    const ix = x + 18, iw = w - 36, top = y + (h - 98) / 2;
+    // title row: name and genre in the middle, the waveform button on the right
+    ctx.textAlign = "center"; ctx.fillStyle = "#fff";
+    ctx.font = `600 13px ${FONT}`; ctx.fillText(song.name, x + w / 2, top + 15);
+    ctx.fillStyle = "rgba(255,255,255,0.65)"; ctx.font = `400 12px ${FONT}`; ctx.fillText(song.genre, x + w / 2, top + 30);
+    ctx.fillStyle = "rgba(255,255,255,0.85)";
+    [5, 9, 13, 8, 4].forEach((bh, i) => { roundRect(ix + iw - 20 + i * 4, top + 17 - bh / 2, 2, bh, 1); ctx.fill(); });
+    // scrubber
+    const sy = top + 34 + 10 + 7, len = song.length;
+    ctx.font = `500 10px ${FONT}`; ctx.fillStyle = "rgba(255,255,255,0.6)";
+    ctx.textAlign = "right"; ctx.fillText(fmt(t), ix + 30, sy + 3.5);
+    ctx.textAlign = "left"; ctx.fillText("-" + fmt(len - t), ix + iw - 34, sy + 3.5);
+    const bx = ix + 38, bw = iw - 38 - 42;
+    roundRect(bx, sy - 2.5, bw, 5, 2.5); ctx.fillStyle = "rgba(255,255,255,0.22)"; ctx.fill();
+    roundRect(bx, sy - 2.5, Math.max(5, bw * Math.min(1, t / len)), 5, 2.5); ctx.fillStyle = "rgba(255,255,255,0.9)"; ctx.fill();
+    // transport: repeat, back, play/pause, forward, shuffle
+    const ty = top + 34 + 10 + 14 + 10 + 15, step = (iw - 8 - 36) / 4, cx = (k) => ix + 4 + 18 + step * k;
     ctx.fillStyle = "#fff";
-    const tri = (x, dir, s) => { ctx.beginPath(); ctx.moveTo(x, cy - s); ctx.lineTo(x + dir * s * 1.5, cy); ctx.lineTo(x, cy + s); ctx.closePath(); ctx.fill(); };
-    tri(cx - 52, -1, 7); tri(cx - 63, -1, 7);
-    tri(cx + 52, 1, 7); tri(cx + 63, 1, 7);
-    if (playing) { ctx.fillRect(cx - 8, cy - 10, 5, 20); ctx.fillRect(cx + 3, cy - 10, 5, 20); }
-    else tri(cx - 6, 1, 10);
+    tri(cx(1) + 1, ty, 6, -1); tri(cx(1) - 7, ty, 6, -1);
+    tri(cx(3) - 1, ty, 6, 1); tri(cx(3) + 7, ty, 6, 1);
+    if (playing) { roundRect(cx(2) - 7, ty - 9, 5, 18, 1.5); ctx.fill(); roundRect(cx(2) + 2, ty - 9, 5, 18, 1.5); ctx.fill(); }
+    else tri(cx(2) - 5, ty, 9, 1);
+    ctx.strokeStyle = "rgba(255,255,255,0.55)"; ctx.lineWidth = 1.8; ctx.lineCap = "round"; ctx.lineJoin = "round";
+    roundRect(cx(0) - 7, ty - 4.5, 14, 9, 3.5); ctx.stroke();                        // repeat
+    ctx.beginPath(); ctx.moveTo(cx(4) - 7, ty - 4); ctx.bezierCurveTo(cx(4), ty - 4, cx(4), ty + 4, cx(4) + 7, ty + 4);
+    ctx.moveTo(cx(4) - 7, ty + 4); ctx.bezierCurveTo(cx(4), ty + 4, cx(4), ty - 4, cx(4) + 7, ty - 4); ctx.stroke(); // shuffle
+    ctx.lineCap = "butt"; ctx.textAlign = "left";
   }
-  function wrap(text, width) {
-    const words = text.split(" "), lines = []; let line = "";
+
+  // Lyrics: a scrolling list. The current line is white and fills in letter by letter; the
+  // others are dimmer, smaller and blurred the further away they are, and fade at the edges.
+  const lyrCanvas = document.createElement("canvas"), lx = lyrCanvas.getContext("2d");
+  let lyrLayout = null, lyrScroll = 0, rowDist = [];
+  function wrap(c, text, width) {
+    const words = text.split(" "), out = []; let line = "";
     for (const w of words) { const test = line ? line + " " + w : w;
-      if (ctx.measureText(test).width > width && line) { lines.push(line); line = w; } else line = test; }
-    lines.push(line); return lines;
+      if (c.measureText(test).width > width && line) { out.push(line); line = w; } else line = test; }
+    out.push(line); return out;
   }
-  function drawLyrics(song, t) {
-    ctx.font = `700 ${LYRIC_SIZE}px ${FONT}`;
-    const starts = [0.15 * LYRIC_STRETCH, 3.0 * LYRIC_STRETCH], lh = LYRIC_SIZE * 1.3;
-    let y = lyr.y + lyr.h * 0.38;
-    song.lyrics.forEach((text, li) => {
-      const start = starts[li], end = li + 1 < starts.length ? starts[li + 1] : SONG_SECONDS;
-      const active = t >= start && t < end, done = t >= end;
-      const fill = active ? Math.min(1, (t - start) / ((end - start) * 0.75)) : done ? 1 : 0;
-      const lines = wrap(text, lyr.w), total = text.length;
-      let used = 0;
-      for (const line of lines) {
-        ctx.fillStyle = active ? "rgba(255,255,255,0.35)" : "rgba(255,255,255,0.22)";
-        ctx.fillText(line, lyr.x, y);
-        const shown = Math.max(0, Math.min(line.length, Math.round(fill * total) - used));
-        if (shown > 0) { ctx.fillStyle = active ? "#fff" : "rgba(255,255,255,0.22)"; ctx.fillText(line.slice(0, shown), lyr.x, y); }
-        used += line.length + 1; y += lh;
+  function layoutLyrics(song) {
+    const width = lyr.w - 24 - 24;
+    let y = lyr.h * 0.35;
+    const rows = song.lyrics.map(([time, text, tr]) => {
+      const row = { time, text, top: y };
+      if (!text) row.h = FS * 1.1 + 12;
+      else {
+        lx.font = `700 ${FS}px ${FONT}`;
+        row.lines = wrap(lx, text, width).map((s) => {
+          const widths = []; for (let i = 1; i <= s.length; i++) widths.push(lx.measureText(s.slice(0, i)).width);
+          return { s, widths };
+        });
+        lx.font = `600 ${FS * 0.6}px ${FONT}`;
+        row.tr = tr ? wrap(lx, tr, width) : [];
+        row.h = row.lines.length * FS * 1.2 + (row.tr.length ? FS * 0.18 + row.tr.length * FS * 0.72 : 0) + 12;
       }
-      y += lh * 0.5;
+      y += row.h + FS * 0.55;
+      return row;
     });
+    return { song, rows };
+  }
+  const currentLine = (song, t) => { let c = -1; song.lyrics.forEach(([time], i) => { if (t + 0.25 >= time) c = i; }); return c; };
+  function drawLyrics(song, t, dt) {
+    if (!lyrLayout || lyrLayout.song !== song) { lyrLayout = layoutLyrics(song); rowDist = []; lyrScroll = NaN; }
+    const { rows } = lyrLayout, cur = currentLine(song, t);
+    const anchor = (i) => rows[i].top + 0.38 * rows[i].h - 0.38 * lyr.h;
+    const target = cur >= 0 ? anchor(cur) : 0;
+    const k = dt > 0 ? 1 - Math.exp(-dt / 0.16) : 1;
+    lyrScroll = Number.isNaN(lyrScroll) ? target : lyrScroll + (target - lyrScroll) * k;
+
+    const sc = pxScale(), W = Math.round(lyr.w * sc), H = Math.round(lyr.h * sc);
+    if (lyrCanvas.width !== W || lyrCanvas.height !== H) { lyrCanvas.width = W; lyrCanvas.height = H; }
+    lx.setTransform(1, 0, 0, 1, 0, 0); lx.clearRect(0, 0, W, H);
+    lx.setTransform(sc, 0, 0, sc, 0, -lyrScroll * sc);
+    lx.textBaseline = "alphabetic"; lx.fillStyle = "#fff";
+    rows.forEach((row, i) => {
+      const want = cur >= 0 ? i - cur : 99;
+      const d = rowDist[i] = rowDist[i] === undefined ? want : rowDist[i] + (want - rowDist[i]) * (dt > 0 ? 1 - Math.exp(-dt / 0.12) : 1);
+      const ad = Math.abs(d), lit = Math.max(0, 1 - ad);
+      if (row.top + row.h < lyrScroll - 20 || row.top > lyrScroll + lyr.h + 20) return;
+      const alpha = lit + (1 - lit) * Math.max(0.16, 0.42 - ad * 0.05);
+      const blur = Math.min(ad * 0.8, 3.5);
+      const s = 0.95 + 0.05 * lit, x0 = 12, y0 = row.top + 6;
+      lx.save();
+      lx.translate(x0, y0 + row.h / 2 - 6); lx.scale(s, s); lx.translate(-x0, -(y0 + row.h / 2 - 6));
+      if (blur > 0.05 && "filter" in lx) lx.filter = `blur(${blur * sc}px)`;
+      if (!row.text) {                                         // instrumental gap: • • •
+        const active = want === 0;
+        for (let k = 0; k < 3; k++) {
+          const wave = Math.sin(clockT * 3.2 - k * 0.9);
+          const r = FS * 0.15 * (active ? 0.85 + 0.2 * wave : 0.8);
+          lx.globalAlpha = alpha * (active ? 0.65 + 0.35 * wave : 0.6);
+          lx.beginPath(); lx.arc(x0 + FS * 0.15 + k * FS * 0.58, y0 + FS * 0.55, r, 0, Math.PI * 2); lx.fill();
+        }
+      } else {
+        lx.font = `700 ${FS}px ${FONT}`;
+        const total = row.lines.reduce((n, l) => n + l.s.length, 0);
+        const end = i + 1 < rows.length ? rows[i + 1].time : song.length;
+        const progress = Math.min(Math.max((t + 0.25 - row.time) / (Math.max(end - row.time, 0.3) * 0.78), 0), 1);
+        const head = progress * (total + 3);
+        let gi = 0, y = y0 + FS * 0.95;
+        for (const line of row.lines) {
+          if (want === 0) {                                    // karaoke fill, letter by letter
+            for (let c = 0; c < line.s.length; c++, gi++) {
+              const on = Math.min(Math.max((head - gi) / 3, 0), 1);
+              lx.globalAlpha = 0.38 + 0.62 * on;
+              lx.fillText(line.s[c], x0 + (c ? line.widths[c - 1] : 0), y);
+            }
+          } else { lx.globalAlpha = alpha; lx.fillText(line.s, x0, y); }
+          y += FS * 1.2;
+        }
+        if (row.tr.length) {
+          lx.font = `600 ${FS * 0.6}px ${FONT}`; lx.globalAlpha = alpha * 0.62;
+          y += FS * 0.18 - FS * 1.2 + FS * 0.72;
+          for (const l of row.tr) { lx.fillText(l, x0, y); y += FS * 0.72; }
+        }
+      }
+      lx.restore();
+    });
+    // fade out at the top and bottom
+    lx.setTransform(1, 0, 0, 1, 0, 0);
+    lx.globalAlpha = 1; lx.globalCompositeOperation = "destination-in";
+    const m = lx.createLinearGradient(0, 0, 0, H);
+    m.addColorStop(0, "rgba(0,0,0,0)"); m.addColorStop(0.12, "#000"); m.addColorStop(0.8, "#000"); m.addColorStop(1, "rgba(0,0,0,0)");
+    lx.fillStyle = m; lx.fillRect(0, 0, W, H);
+    lx.globalCompositeOperation = "source-over";
+    ctx.save(); ctx.globalCompositeOperation = "lighter";
+    ctx.drawImage(lyrCanvas, lyr.x, lyr.y, lyr.w, lyr.h);
+    ctx.restore();
+  }
+
+  // Artwork: rounded, with a soft shadow; a little beat bump, smaller while paused.
+  function drawArtwork(song) {
+    const s = artS * artScale, x = artCX - s / 2, y = artY + artS / 2 - s / 2, sc = pxScale();
+    ctx.save();
+    ctx.shadowColor = "rgba(0,0,0,0.4)"; ctx.shadowBlur = 18 * 1.6 * sc; ctx.shadowOffsetY = 18 * 0.7 * sc;
+    roundRect(x, y, s, s, 18); ctx.fillStyle = "#000"; ctx.fill();
+    ctx.restore();
+    ctx.save(); roundRect(x, y, s, s, 18); ctx.clip();
+    ctx.drawImage(song.image, x, y, s, s); ctx.restore();
   }
 
   // ---- Playback ----------------------------------------------------------------------------
@@ -387,19 +551,17 @@
   pauseBtn && pauseBtn.addEventListener("click", () => setPlaying(!playing));
   nextBtn && nextBtn.addEventListener("click", () => { setSong(index + 1); wake(); });
 
-  function render() {
+  function render(dt = 0) {
     const song = SONGS[index];
     const scale = canvas.width / SW;
     ctx.setTransform(scale, 0, 0, scale, 0, 0);
+    // same order as the app: background, halo, clock, lyrics, player, artwork
     drawBackground(song, clockT);
     drawHalo(artCX, artY + artS / 2, artS, pulse, spin, song.halo);
     drawClock();
-    // artwork, with the app's little beat bump; shrinks a bit when paused
-    const s = artS * artScale;
-    ctx.save(); roundRect(artCX - s / 2, artY + artS / 2 - s / 2, s, s, 18); ctx.clip();
-    ctx.drawImage(song.image, artCX - s / 2, artY + artS / 2 - s / 2, s, s); ctx.restore();
+    drawLyrics(song, songTime, dt);
     drawPanel(song, songTime, playing);
-    drawLyrics(song, songTime);
+    drawArtwork(song);
   }
 
   function frame(now) {
@@ -410,12 +572,12 @@
     if (open && visible) {
       if (playing) {
         songTime += dt; clockT += dt; spin += dt * 2 * Math.PI / 90;
-        if (songTime >= SONG_SECONDS) setSong(index + 1);
+        if (songTime >= SONGS[index].length) setSong(index + 1);
         pulse = updateBands(SONGS[index].beat, songTime, dt, true) / 1.4;
         stepHalo(dt);
       }
       artScale += ((playing ? 1 + 0.035 * pulse : 0.9) - artScale) * (1 - Math.exp(-dt / 0.12));
-      render();
+      render(dt);
     }
     if (visible && ((open && (playing || artScale > 0.901)) || posing)) wake();
     else last = 0;

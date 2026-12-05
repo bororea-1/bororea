@@ -21,19 +21,19 @@ These album colours only show if the demo script doesn't run. When it runs, the 
 
 Things you might want to change:
 
-- `SONG_SECONDS`: how long each song plays (10 now).
-- `SONGS`: names, genres, lyrics, halo colours and screen colour of each song.
+- `SONGS`: names, genres, halo colours and lyrics of each song. Each lyric is `[seconds, "line", "translation"]` (translation optional). A song plays until 4.5 seconds after its last line starts, and for at least 10 seconds.
 - `KEYS`: the Mac's pose as you scroll. `p` is how far down the page (0 top, 1 bottom), `lid` the lid angle (-88 shut, 12 open), `rx`/`ry` the tilt and turn in degrees, `s` size, `ty` shift up or down.
 
 Page colours: each band has `data-tone="dark"`, `"light"` or `"mid"` in `index.html`. The script makes a dark, light and mid version of the song's colours at fixed brightness, so text contrast stays safe (checked: lowest is 5.75:1).
 
 On screens 1100 px and wider, the Mac stays fixed on the right while the page scrolls. On smaller screens it sits in the hero and opens as you scroll. With reduced motion on, it starts open and paused.
 
-Parts that are my best guess at the real app, not copied from it: the clock style, the glass player, the moving background, the lyric styling, and the beat (the app analyses real audio; the site fakes the frequency bands).
+What's copied from the app's code: the layout (`RootView.swift`), clock, "Flowing" background (`BackgroundView.swift`), lyrics with their fill, blur and fade (`LyricsView.swift`), the glass player (`ControlsPanel.swift`), the halo (`Halo.swift`) and the decibel scale of the bands (`BeatMeter.swift`). Checked against a screen recording of the app on 5 Dec 2026.
+
+What's still approximate: the glass effect (the real one is macOS Liquid Glass), the player's icons (drawn shapes, not SF Symbols), the font on non-Apple computers, and the beat itself (made in code from each song's pattern, not from real audio).
 
 ## Still to do
 
-- Screenshots of the real demo-mode lock screen, to make the web demo match exactly.
 - Social preview image: `docs/img/social-card.png`, 1200 × 630, then point `og:image` at it.
 - Install guide screenshots (DMG window, Open Anyway button, the two permission prompts).
 - Discord link in the footer when the server is ready.

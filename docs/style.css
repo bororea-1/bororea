@@ -408,7 +408,7 @@ html.js .mac-stage {
 .mac-caption {
   position: relative; z-index: 1;
   max-width: 34rem; padding: 0.7rem 0.9rem; border-radius: 6px;
-  background: rgb(12 12 14 / 0.78); color: #f4f4f4; font-size: 0.875rem; line-height: 1.45;
+  background: rgb(12 12 14 / 0.94); color: #f4f4f4; font-size: 0.875rem; line-height: 1.45;
 }
 .mac-caption p { margin: 0; }
 .mac-caption .mac-controls { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem 0.75rem; margin-top: 0.55rem; }
